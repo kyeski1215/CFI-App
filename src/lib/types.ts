@@ -24,6 +24,7 @@ export interface LogEntry {
   lesson?: string;
   notes?: string; // for flights with segs, rebuilt from them ("Taxi: …" lines)
   segs?: NoteSeg[]; // notes by part of the flight
+  gnd?: { key: string; done: string[] }[]; // ground modules covered this session, with the topics/oral questions ticked ("c0", "o2")
   regs?: string; // reg line copied from the Reg Logger
   ratings?: Record<string, "good" | "work">; // ✓ / ✗ per skill flown this lesson
   text?: string; // message sent to the student about this lesson

@@ -869,3 +869,20 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .segnotes dd { margin: 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 .segnotes.clamp div:nth-child(n+4) { display: none; }
 @media (max-width: 420px) { .segnotes div { flex-direction: column; gap: 0; } }
+
+/* Ground lesson checklist */
+.gchecks { display: flex; flex-direction: column; gap: 10px; }
+.gmod { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
+.gmod.all { border-color: color-mix(in srgb, var(--good, var(--accent)) 50%, var(--line)); }
+.gmodhead { display: flex; align-items: center; gap: 8px; }
+.gmodhead select { flex: 1; font-weight: 700; }
+.gprog { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+.gprog .nh-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; display: block; }
+.gprog .nh-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s ease; }
+.gmod .kv { margin-top: 8px; }
+.gtick { width: 100%; border: 0; background: none; text-align: left; padding: 6px 0; color: inherit; font: inherit; }
+.gtick .pt span { font-size: 15px; line-height: 1.35; }
+.gmod .gradeseg { margin-top: 8px; }
+.gadd { align-self: stretch; }
+.gfold { flex-direction: row; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; }
+.gfold .tick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

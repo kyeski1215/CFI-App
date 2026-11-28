@@ -8,6 +8,7 @@ import BriefingCard from "../components/BriefingCard";
 import StudentActivityCard from "../components/StudentActivityCard";
 import CheckrideModal from "../components/CheckrideModal";
 import PlanEditor from "../components/PlanEditor";
+import GroundChecklist from "../components/GroundChecklist";
 import NoteSegments, { SegNotes, rememberSegs } from "../components/NoteSegments";
 import { hoursProgress, type ReqRow } from "../lib/hours";
 import { useSharedFleet, useSync } from "../lib/sync";
@@ -845,7 +846,9 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
           </>
         )}
         <label className="f full">Lesson<input value={e.lesson ?? ""} placeholder="e.g. Pattern & Normal Landings" onChange={(ev) => set({ lesson: ev.target.value })} /></label>
-        {onGrade && <SyllabusGrader s={student} e={e} set={set} onGrade={onGrade} />}
+        {onGrade && (e.kind === "ground" && guideFor(student)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground"))
+          ? <GroundChecklist s={student} e={e} set={set} onGrade={onGrade} />
+          : <SyllabusGrader s={student} e={e} set={set} onGrade={onGrade} />)}
         {e.kind === "flight"
           ? <NoteSegments e={e} set={set} />
           : <label className="f full">Notes / debrief<textarea style={{ minHeight: 140 }} value={e.notes ?? ""} onChange={(ev) => set({ notes: ev.target.value, segs: undefined })} /></label>}
