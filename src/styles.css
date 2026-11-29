@@ -927,3 +927,10 @@ button.lrow { width: 100%; border: 0; background: none; font: inherit; color: in
 /* Keep the floating tab bar on its own layer, and hide it while the keyboard is up on phones (see lib/fixedBars.ts). */
 .tabbar { transform: translateZ(0); -webkit-transform: translateZ(0); }
 @media (hover: none) and (pointer: coarse) { html.typing .tabbar { display: none; } }
+
+/* Swipe left on a row to delete */
+.swiperow { position: relative; overflow: hidden; }
+.swipedel { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; border: 0; background: var(--bad); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.swipefront { position: relative; background: var(--surface); touch-action: pan-y; transition: transform .22s ease; }
+.swipefront.dragging { transition: none; }
+.swipefront > .lrow { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }

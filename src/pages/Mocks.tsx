@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import CheckrideModal from "../components/CheckrideModal";
+import SwipeRow from "../components/SwipeRow";
 import { allCheckrides, checkrideStats, type CheckrideRow } from "../lib/checkrides";
-import { Modal } from "../components/ui";
+import { Modal, useToast } from "../components/ui";
 import { BANKS, BANK_IDS, KINDS, bankForGoal, questionCount } from "../lib/banks";
-import { create, fmtDate, todayStr, useCollection } from "../lib/store";
+import { create, fmtDate, put, remove, todayStr, useCollection } from "../lib/store";
 import type { Ride, Student } from "../lib/types";
 
 // Mock and real checkrides share one page shell (title, action button, tabs, stats strip, filter row,
@@ -98,6 +99,11 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
   const students = useCollection<Student>("students");
   const [q, setQ] = useState("");
   const [bank, setBank] = useState("all");
+  const toast = useToast();
+  const del = (r: Ride) => {
+    remove("rides", r.id);
+    toast(`Deleted ${(nameOf(r) || "mock").split(" ")[0]}'s ${BANKS[r.bank]?.short ?? ""} mock${r.series ? ` (part ${r.part ?? 1})` : ""}`, { label: "Undo", run: () => put("rides", { ...r, deleted: false }) });
+  };
 
   const nameOf = (r: Ride) => students.find((s) => s.id === r.studentId)?.name ?? r.student ?? "";
   const list = rides
@@ -125,7 +131,8 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
           Object.values(r.grades ?? {}).forEach((g) => c[g]++);
           const total = BANKS[r.bank] ? questionCount(BANKS[r.bank]) : 0;
           return (
-            <Link key={r.id} to={"/mocks/" + r.id} className="lrow">
+            <SwipeRow key={r.id} onDelete={() => del(r)}>
+            <Link to={"/mocks/" + r.id} className="lrow">
               <div className="who">
                 <div className="name">{nameOf(r) || "No student"}</div>
                 <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind}{r.series ? ` · Part ${r.part ?? 1}` : ""} · {fmtDate(r.date)}{r.examiner ? ` · ${r.examiner} style` : ""}</div>
@@ -136,6 +143,7 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
               </div>
               <div>{r.result && <span className="pill p-acc">{r.result}</span>}</div>
             </Link>
+            </SwipeRow>
           );
         })}
         </div>}
