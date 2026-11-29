@@ -89,6 +89,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
   // A brand-new entry gets its starting sections stored right away so their ids stay put while typing.
   useEffect(() => { if (!e.segs && !e.notes?.trim()) set({ segs }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const groups = ifr ? IFR_GROUPS : VFR_GROUPS;
   const add = (preset: string) => {
     let label = preset;
     if (preset === "Approach" || preset === "Landing" || preset === APLD) label = `${preset} ${nextNum(segs, preset)}`;
@@ -97,11 +98,23 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
     // Approach n goes just before Landing n and Landing n just after Approach n; anything else goes before "Overall" so it stays last.
     const num = numbered(label);
     const pair = num ? segs.findIndex((x) => { const o = numbered(x.label); return !!o && o[1] === num[1] && o[0] !== num[0]; }) : -1;
-    const at = pair !== -1 ? pair + (num![0] === "Landing" ? 1 : 0) : segs.findIndex((x) => x.label === "Overall");
+    // Otherwise slot it in by phase of flight (Preflight before Taxi, Steep turns before the landings…).
+    const rank = (l: string) => {
+      if (l === "Overall") return 99;
+      if (numbered(l)) return groups.findIndex((gr) => gr.h === "Arrival") + 0.9;
+      const k = groups.findIndex((gr) => gr.items.includes(l));
+      return k === -1 ? 98 : k + groups[k].items.indexOf(l) / 100;
+    };
+    let at = pair !== -1 ? pair + (num![0] === "Landing" ? 1 : 0) : -1;
+    if (pair === -1) {
+      const r = rank(label);
+      const after = segs.map((x, j) => (rank(x.label) <= r ? j : -1)).reduce((a, b) => Math.max(a, b), -1);
+      at = after + 1 >= segs.length ? -1 : after + 1;
+    }
     save(at === -1 ? [...segs, g] : [...segs.slice(0, at), g, ...segs.slice(at)]);
-    // An instrument approach asks for its type and airport first; everything else goes straight to the notes.
-    setFocus(preset === "Custom" ? g.id + ":label" : ifr && preset === "Approach" ? null : g.id);
-    setAdding(false);
+    // Don't jump into the notes (and pop up the keyboard), so you can add several sections in a row and
+    // the More sections menu stays open. Only a section you name yourself focuses its name.
+    if (preset === "Custom") { setFocus(g.id + ":label"); setAdding(false); }
   };
   const patch = (id: string, p: Partial<NoteSeg>) => save(segs.map((g) => (g.id === id ? { ...g, ...p } : g)));
   // Undo needs the latest sections and the latest setter, not the ones from when the section was deleted.
@@ -181,7 +194,6 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
     return 0;
   };
   const filled = segs.filter((g) => g.text.trim()).length;
-  const groups = ifr ? IFR_GROUPS : VFR_GROUPS;
 
   return (
     <div className="full segs">
@@ -192,7 +204,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
           style={shift(i) ? { transform: `translateY(${shift(i)}px)` } : undefined}
           outerRef={(el) => { if (el) els.current.set(g.id, el); else els.current.delete(g.id); }}>
           <Seg g={g} ifr={ifr} focus={focus} onFocused={() => setFocus(null)}
-            onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)}
+            onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)}
             grip={{ onPointerDown: (ev) => startDrag(ev, i), onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag }} />
         </SwipeRow>
       ))}
@@ -224,9 +236,9 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
 }
 
 type GripHandlers = Pick<React.DOMAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
-function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, grip }: {
+function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, grip }: {
   g: NoteSeg; ifr: boolean; focus: string | null; onFocused: () => void;
-  onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void; onDoneAp: () => void;
+  onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void;
   grip: GripHandlers;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -248,7 +260,7 @@ function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, g
   const setAp = (p: Partial<NonNullable<NoteSeg["ap"]>>) => {
     const ap = { ...g.ap, ...p };
     onChange({ ap, label: apLabel(num![1], ap) });
-    if (ap.type && ap.apt && !("rwy" in p)) { setPicking(false); onDoneAp(); }
+    if (ap.type && ap.apt && !("rwy" in p)) setPicking(false);
   };
   const apts = [...HOME_APTS, ...recentApts()];
   return (
@@ -275,7 +287,7 @@ function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, g
               onKeyDown={(ev) => { if (ev.key === "Enter" && other.trim()) { ev.preventDefault(); rememberApt(other.trim()); setAp({ apt: other.trim() }); } }}
               onBlur={() => { if (other.trim()) { rememberApt(other.trim()); setAp({ apt: other.trim() }); } }} />
           </div>
-          <div className="appick-row"><span className="small muted">Pick a type and an airport, or</span><button type="button" className="linkbtn small" onClick={() => { setPicking(false); onDoneAp(); }}>skip</button></div>
+          <div className="appick-row"><span className="small muted">Pick a type and an airport, or</span><button type="button" className="linkbtn small" onClick={() => setPicking(false)}>skip</button></div>
         </div>
       )}
       {segSkill(g) && (
