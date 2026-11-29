@@ -254,14 +254,13 @@ function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, g
   return (
     <div className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "")}>
       <div className="seghead">
-        <button type="button" className="seggrip" data-noswipe aria-label={`Drag to reorder ${g.label || "section"} (or use the arrow keys)`} {...grip}
-          onKeyDown={(ev) => { if (ev.key === "ArrowUp") { ev.preventDefault(); onMove(-1); } if (ev.key === "ArrowDown") { ev.preventDefault(); onMove(1); } }}>
+        <button type="button" className="seggrip" data-noswipe aria-label={`Drag to reorder ${g.label || "section"} (arrow keys move it, Delete removes it)`} {...grip}
+          onKeyDown={(ev) => { if (ev.key === "ArrowUp") { ev.preventDefault(); onMove(-1); } if (ev.key === "ArrowDown") { ev.preventDefault(); onMove(1); } if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); onRemove(); } }}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
         </button>
         <input ref={lab} className="seglabel" value={g.label} placeholder="Name this part" aria-label="Section name" onChange={(ev) => onChange({ label: ev.target.value })} />
         <span className="segtools">
           {isAp && !picking && <button type="button" className="segchange" onClick={() => setPicking(true)}>Change</button>}
-          <button type="button" aria-label={`Remove ${g.label || "section"}`} onClick={onRemove}>×</button>
         </span>
       </div>
       {isAp && picking && (
