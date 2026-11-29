@@ -9,6 +9,7 @@ import StudentActivityCard from "../components/StudentActivityCard";
 import CheckrideModal from "../components/CheckrideModal";
 import PlanEditor from "../components/PlanEditor";
 import GroundChecklist from "../components/GroundChecklist";
+import SwipeRow from "../components/SwipeRow";
 import NoteSegments, { SegNotes, rememberSegs } from "../components/NoteSegments";
 import { hoursProgress, type ReqRow } from "../lib/hours";
 import { useSharedFleet, useSync } from "../lib/sync";
@@ -42,7 +43,7 @@ import {
   totalHours,
 } from "../lib/curriculum";
 import { pplDetail, pplEdits, syllabusInfo, type PlanDetail } from "../lib/ppl";
-import { type BaseRec, create, daysBetween, fmtDate, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
+import { type BaseRec, create, daysBetween, fmtDate, get, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
 import type { Checkride, LogEntry, Ride, Student } from "../lib/types";
 
 const TABS = ["Overview", "Log", "Syllabus", "ACS", "Mocks"] as const;
@@ -595,6 +596,15 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
   }, [prefillRegs]);
 
   const log = [...(s.log ?? [])].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const toast = useToast();
+  // Swipe left on a lesson to delete it; Undo puts it back into whatever the log looks like by then.
+  const delEntry = (e: LogEntry) => {
+    update({ log: (s.log ?? []).filter((x) => x.id !== e.id) });
+    toast(`Deleted ${e.lesson || (e.kind === "ground" ? "ground lesson" : "flight")} (${fmtDate(e.date)})`, {
+      label: "Undo",
+      run: () => { const cur = get<Student>("students", s.id); if (cur) put("students", { ...cur, log: [...(cur.log ?? []).filter((x) => x.id !== e.id), e] }); },
+    });
+  };
   const patchEntry = (id: string, p: Partial<LogEntry>) =>
     update({ log: (s.log ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) });
 
@@ -634,7 +644,8 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
               note="Changes save as you type."
             />
           ) : (
-            <div key={e.id} className={"entry " + e.kind}>
+            <SwipeRow key={e.id} onDelete={() => delEntry(e)}>
+            <div className={"entry " + e.kind}>
               <div className="top">
                 <b>
                   {e.kind === "ground" && <span className="pill p-acc">Ground</span>} {e.lesson || (e.kind === "ground" ? "Ground lesson" : "Flight")}
@@ -650,6 +661,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
                 {e.text && <button className="linkbtn" onClick={() => copy(e.text!, "Student text copied")}>Copy student text</button>}
               </div>
             </div>
+            </SwipeRow>
           ),
         )}
       </section>
