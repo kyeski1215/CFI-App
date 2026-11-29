@@ -33,8 +33,6 @@ import {
   setTopicMark,
   topicMark,
   type Mark,
-  groupSkills,
-  skillLabel,
   guideFor,
   guideKey,
   guideProgress,
@@ -380,48 +378,6 @@ function StudentAccess({ s, update }: P) {
   );
 }
 
-function SkillRater({ goal, skills, ratings, onChange }: { goal: string; skills: string[]; ratings: Record<string, "good" | "work">; onChange: (r: Record<string, "good" | "work">) => void }) {
-  const n = Object.keys(ratings).length;
-  const cycle = (k: string) => {
-    const next = { ...ratings };
-    if (!next[k]) next[k] = "good";
-    else if (next[k] === "good") next[k] = "work";
-    else delete next[k];
-    onChange(next);
-  };
-  const extra = Object.keys(ratings).filter((k) => !skills.includes(k));
-  return (
-    <details className="fold full rater" open={n > 0}>
-      <summary>
-        <span className="ft">How did it go?</span>
-        {n > 0 && <span className="small muted">{n} rated</span>}
-      </summary>
-      <div className="fb">
-        <p className="small muted" style={{ margin: "0 0 8px" }}>Tap once for ✓ good, twice for ✗ needs work, a third time to clear.</p>
-        {skills.length + extra.length === 0 ? (
-          <div className="small muted">No skills for this rating yet. Add some under Syllabus → Maneuver checklist.</div>
-        ) : (
-          <>
-            {[...groupSkills(goal, skills), ...(extra.length ? [{ h: "Rated earlier", items: extra }] : [])].map((g) => (
-              <div key={g.h ?? "all"} className="rategroup">
-                {g.h && <div className="rgh">{g.h}</div>}
-                <div className="ratechips">
-                  {g.items.map((k) => (
-                    <button key={k} type="button" className={"ratechip " + (ratings[k] ?? "")} aria-label={`${k}: ${ratings[k] === "good" ? "good" : ratings[k] === "work" ? "needs work" : "not rated"}`} onClick={() => cycle(k)}>
-                      <span className="mark" aria-hidden="true">{ratings[k] === "good" ? "✓" : ratings[k] === "work" ? "✗" : ""}</span>
-                      {g.h ? skillLabel(k) : k}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </>
-        )}
-      </div>
-    </details>
-  );
-}
-
 function RatingChips({ ratings }: { ratings?: Record<string, "good" | "work"> }) {
   const list = Object.entries(ratings ?? {});
   if (!list.length) return null;
@@ -648,7 +604,6 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
         <EntryForm
           e={draft}
           student={s}
-          skills={topicsFor(s)}
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
           title="New lesson"
           regsLink
@@ -671,8 +626,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
               key={e.id}
               e={e}
               student={s}
-              skills={topicsFor(s)}
-              onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { log: (s.log ?? []).map((x) => (x.id === e.id ? { ...x, ...p } : x)) } : {}) })}
+                  onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { log: (s.log ?? []).map((x) => (x.id === e.id ? { ...x, ...p } : x)) } : {}) })}
               title="Edit lesson"
               onChange={(p) => patchEntry(e.id, p)}
               primary={{ label: "Done", run: () => setEditing(null) }}
@@ -688,7 +642,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
                 <span className="mono muted">{fmtDate(e.date)}{e.tail ? " · " + e.tail : ""}{e.hrs ? " · " + e.hrs + " hr" : ""}{e.night ? ` (${e.night} night)` : ""}{e.ldgDay || e.ldgNight ? ` · ${e.ldgDay || 0}/${e.ldgNight || 0} ldg` : ""}</span>
               </div>
               <SegNotes e={e} />
-              <RatingChips ratings={e.ratings} />
+              {!e.segs?.some((g) => g.r) && <RatingChips ratings={e.ratings} />}
               {e.regs && <div className="regs">{e.regs}</div>}
               <div className="row">
                 <button className="linkbtn" onClick={() => setEditing(e.id)}>Edit</button>
@@ -795,11 +749,10 @@ function SyllabusGrader({ s, e, set, onGrade }: { s: Student; e: LogEntry; set: 
   );
 }
 
-function EntryForm({ e, student, skills, title, onChange, primary, remove, note, onGrade, regsLink }: {
+function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade, regsLink }: {
   e: LogEntry;
   student: Student;
   onGrade?: Grade;
-  skills: string[];
   title: string;
   onChange: (p: Partial<LogEntry>) => void;
   primary: { label: string; run: () => void };
@@ -853,7 +806,6 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
         {e.kind === "flight"
           ? <NoteSegments e={e} set={set} goal={student.goal} />
           : <label className="f full">Notes / debrief<textarea style={{ minHeight: 140 }} value={e.notes ?? ""} onChange={(ev) => set({ notes: ev.target.value, segs: undefined })} /></label>}
-        <SkillRater goal={student.goal} skills={skills} ratings={e.ratings ?? {}} onChange={(ratings) => set({ ratings })} />
         <StudentTextBox s={student} e={e} onText={(text) => set({ text })} />
         <div className="f full">
           <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" />{regsLink && <Link className="small" to={`/regs?student=${student.id}`}>Pick from Reg Logger</Link>}</div>

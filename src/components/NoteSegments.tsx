@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { newId } from "../lib/store";
 import type { LogEntry, NoteSeg } from "../lib/types";
+import { SEG_RATING_LABEL, ratingsWithSegs, segSkill, type SegRating } from "../lib/segSkills";
 
 /** Sections you can add, grouped by phase of flight. "Approach" and "Landing" are numbered (Approach 1, 2…). */
 type Group = { h: string; items: string[] };
@@ -81,7 +82,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
   const segs: NoteSeg[] = e.segs ?? (e.notes?.trim() ? [{ id: "old", label: "Notes", text: e.notes }] : startSegs(goal));
   const [focus, setFocus] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const save = (next: NoteSeg[]) => set({ segs: next, notes: composeNotes(next) });
+  const save = (next: NoteSeg[]) => set({ segs: next, notes: composeNotes(next), ratings: ratingsWithSegs(e.ratings, next) });
 
   // A brand-new entry gets its starting sections stored right away so their ids stay put while typing.
   useEffect(() => { if (!e.segs && !e.notes?.trim()) set({ segs }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -171,7 +172,7 @@ function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove
   };
   const apts = [...HOME_APTS, ...recentApts()];
   return (
-    <div className={"seg" + (g.text.trim() ? " on" : "")}>
+    <div className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "")}>
       <div className="seghead">
         <input ref={lab} className="seglabel" value={g.label} placeholder="Name this part" aria-label="Section name" onChange={(ev) => onChange({ label: ev.target.value })} />
         <span className="segtools">
@@ -196,6 +197,16 @@ function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove
           <div className="appick-row"><span className="small muted">Pick a type and an airport, or</span><button type="button" className="linkbtn small" onClick={() => { setPicking(false); onDoneAp(); }}>skip</button></div>
         </div>
       )}
+      {segSkill(g) && (
+        <div className="segrate" role="radiogroup" aria-label={`Rate ${g.label}`}>
+          {(["S", "W", "U"] as SegRating[]).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={g.r === r} className={"sr sr-" + r} title={r === "S" ? "Meets the ACS standard" : undefined} aria-label={r === "S" ? "Satisfactory, meets the ACS standard" : SEG_RATING_LABEL[r]}
+              onClick={() => onChange({ r: g.r === r ? undefined : r })}>
+              {SEG_RATING_LABEL[r]}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea ref={ta} rows={1} value={g.text} aria-label={`Notes: ${g.label || "section"}`} placeholder="Notes…" onChange={(ev) => onChange({ text: ev.target.value })} />
     </div>
   );
@@ -203,12 +214,12 @@ function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove
 
 /** Read-only view of an entry's notes, by section when it has them. */
 export function SegNotes({ e, clamp }: { e: LogEntry; clamp?: boolean }) {
-  const segs = e.segs?.filter((g) => g.text.trim());
+  const segs = e.segs?.filter((g) => g.text.trim() || g.r);
   if (!segs?.length) return e.notes ? <p className={clamp ? "clamp3" : ""}>{e.notes}</p> : null;
   return (
     <dl className={"segnotes" + (clamp ? " clamp" : "")}>
       {segs.map((g) => (
-        <div key={g.id}><dt>{g.label}</dt><dd>{g.text.trim()}</dd></div>
+        <div key={g.id}><dt>{g.label}{g.r && <span className={"srtag sr-" + g.r}>{SEG_RATING_LABEL[g.r]}</span>}</dt><dd>{g.text.trim()}</dd></div>
       ))}
     </dl>
   );

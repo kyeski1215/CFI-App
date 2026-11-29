@@ -908,3 +908,18 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .secdone { padding: 6px 2px; }
 .controw { flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .controw .small { flex: 1 1 200px; }
+
+/* Rating on each notes section: Satisfactory (meets ACS) / Work on / Unsatisfactory */
+.segrate { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 6px; border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 9px; overflow: hidden; }
+.segs .segrate .sr { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 2px; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.segs .segrate .sr + .sr { border-left: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent) !important; }
+.segs .segrate .sr-S[aria-checked=true] { background: var(--good) !important; border-color: var(--good) !important; color: #fff; }
+.segs .segrate .sr-W[aria-checked=true] { background: var(--warn, #b7791f) !important; border-color: var(--warn, #b7791f) !important; color: #fff; }
+.segs .segrate .sr-U[aria-checked=true] { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff; }
+.seg.rS { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.seg.rW { border-color: color-mix(in srgb, var(--warn, #b7791f) 50%, var(--line)); }
+.seg.rU { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.srtag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 6px; vertical-align: 1px; color: #fff; }
+.srtag.sr-S { background: var(--good); }
+.srtag.sr-W { background: var(--warn, #b7791f); }
+.srtag.sr-U { background: var(--bad); }

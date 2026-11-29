@@ -1,4 +1,5 @@
 // Turns a logged lesson into a text message for the student. Runs on the device; no AI, no credits.
+import { SEG_RATING_LABEL, segSkill } from "./segSkills";
 import { guideMark } from "./curriculum";
 import { pplDetail } from "./ppl";
 import { headName, tipFor } from "./skillTips";
@@ -45,7 +46,7 @@ export function studentText(s: Student, e: LogEntry, mode: TextMode = "full") {
   // Tie each note sentence to the first rated skill it talks about (things to work on first).
   // With notes by part of the flight, the section name helps find the skill ("Landing 2" → landings),
   // and a sentence that isn't about a rated skill keeps its section name so it still makes sense.
-  const segs = e.kind === "flight" ? e.segs?.filter((g) => g.text.trim()) : undefined;
+  const segs = e.kind === "flight" ? e.segs?.filter((g) => g.text.trim() || g.r) : undefined;
   const pieces = segs?.length
     ? segs.flatMap((g) => noteSentences(g.text).map((sen) => ({ sen, about: g.label, low: (g.label + " " + sen).toLowerCase() })))
     : noteSentences(e.notes ?? "").map((sen) => ({ sen, about: "", low: sen.toLowerCase() }));
@@ -183,11 +184,18 @@ function sectionedText(s: Student, e: LogEntry, segs: NonNullable<LogEntry["segs
     if (/^(overall|notes|general)$/i.test(g.label.trim())) { overall.push(...sens); continue; }
     const low = (g.label + " " + g.text).toLowerCase();
     [...o.work, ...o.good].forEach((k) => (tipFor(k).keys ?? []).some((w) => low.includes(w)) && mentioned.add(k));
+    const skill = segSkill(g);
+    if (skill) mentioned.add(skill);
     let fixes = pairUp(sens.filter((x) => !isPraise(x)).map(tidy));
     let wins = foldPraise(sens.filter(isPraise).map(tidy));
     if (o.mode === "short") { fixes = fixes.slice(0, 2); wins = wins.slice(0, 1); }
     const lines = [...fixes.map((x) => "• " + x), ...wins.map((x) => "✅ " + x.replace(/\.$/, ""))];
-    if (lines.length) parts.push(sectionHead(g.label, g.text) + "\n" + lines.join("\n"));
+    // A section rated Work on / Unsatisfactory gets the coaching tip for its skill (full texts only).
+    const tip = skill && (g.r === "W" || g.r === "U") && o.mode === "full" ? tipFor(skill).tip : undefined;
+    if (tip) lines.push("💡 Next time: " + (/^[A-Z][a-z]/.test(tip) ? tip.charAt(0).toLowerCase() + tip.slice(1) : tip));
+    if (g.r === "S" && !lines.length) lines.push("✅ Meets the ACS standard");
+    const head = sectionHead(g.label, g.text) + (g.r ? ` · ${SEG_RATING_LABEL[g.r].toUpperCase()}` : "");
+    if (lines.length) parts.push(head + "\n" + lines.join("\n"));
   }
 
   // Skills you rated that the notes didn't already cover.
