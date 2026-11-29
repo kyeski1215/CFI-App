@@ -100,7 +100,7 @@ export default function MockRide() {
         <button className="btn" onClick={() => copy(debrief(), "Grading sheet copied")}>Copy grading sheet</button>
       </header>
 
-      <details className="fold" open={graded === 0}>
+      <details className="fold">
         <summary><span className="ft">Checkride details</span><span className="small muted">{r.kind}{r.examiner ? ` · ${r.examiner} style` : ""}</span></summary>
         <div className="fb fields">
           <label className="f">Student
@@ -156,7 +156,7 @@ export default function MockRide() {
         if (!qs.length) return null;
         const left = qs.filter((q) => !r.grades[q[0]]).length;
         return (
-          <details className="fold reask" open>
+          <details className="fold reask">
             <summary><span className="ft">Re-ask from last time</span><span className="mono small muted">{left ? `${left} left` : "all re-asked"}</span></summary>
             <div className="fb">
               <p className="muted small" style={{ marginTop: 0 }}>Graded W or U in an earlier part.</p>
@@ -197,7 +197,7 @@ export default function MockRide() {
         if (!qs.length) return hidden && only === "all" && !examinerFocus ? <div key={sec.id} className="small muted secdone">✓ {sec.t}: all {hidden} Satisfactory in earlier parts</div> : null;
         const n = sec.qs.filter((q) => (isLater ? combined[q[0]] : r.grades[q[0]])).length;
         return (
-          <details key={sec.id} className="fold" open>
+          <details key={sec.id} className="fold">
             <summary>
               <span className="ft">{sec.t}</span>
               <span className="mono small muted">{n}/{sec.qs.length}</span>
