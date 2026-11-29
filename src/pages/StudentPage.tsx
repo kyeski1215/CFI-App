@@ -651,6 +651,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
           skills={topicsFor(s)}
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
           title="New lesson"
+          regsLink
           onChange={(p) => update({ logDraft: { ...draft, ...p } })}
           primary={{ label: "Save to log", run: () => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); } }}
           remove={{ label: "Discard draft", confirm: "Discard this draft? What you typed will be deleted.", run: () => update({ logDraft: undefined }), skipConfirm: isBlank(draft) }}
@@ -659,7 +660,6 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
       ) : (
         <div className="row">
           <button className="btn primary" onClick={() => update({ logDraft: blankEntry() })}>+ Log a lesson</button>
-          <Link className="btn" to={`/regs?student=${s.id}`}>Pick regs first</Link>
         </div>
       )}
       <section className="card">
@@ -795,7 +795,7 @@ function SyllabusGrader({ s, e, set, onGrade }: { s: Student; e: LogEntry; set: 
   );
 }
 
-function EntryForm({ e, student, skills, title, onChange, primary, remove, note, onGrade }: {
+function EntryForm({ e, student, skills, title, onChange, primary, remove, note, onGrade, regsLink }: {
   e: LogEntry;
   student: Student;
   onGrade?: Grade;
@@ -805,6 +805,7 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
   primary: { label: string; run: () => void };
   remove: { label: string; confirm: string; run: () => void; skipConfirm?: boolean };
   note: string;
+  regsLink?: boolean; // the Reg Logger sends its picks to the new-lesson draft, so only the draft links to it
 }) {
   const [confirming, setConfirming] = useState(false);
   const set = onChange;
@@ -854,7 +855,10 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
           : <label className="f full">Notes / debrief<textarea style={{ minHeight: 140 }} value={e.notes ?? ""} onChange={(ev) => set({ notes: ev.target.value, segs: undefined })} /></label>}
         <SkillRater goal={student.goal} skills={skills} ratings={e.ratings ?? {}} onChange={(ratings) => set({ ratings })} />
         <StudentTextBox s={student} e={e} onText={(text) => set({ text })} />
-        <label className="f full">Regs (from the Reg Logger)<input className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} /></label>
+        <div className="f full">
+          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" />{regsLink && <Link className="small" to={`/regs?student=${student.id}`}>Pick from Reg Logger</Link>}</div>
+          <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
+        </div>
       </div>
       <div className="small muted">{note}</div>
       {confirming ? (
