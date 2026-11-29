@@ -13,23 +13,23 @@ import { SEG_RATING_LABEL, ratingsWithSegs, segSkill, type SegRating } from "../
 /** Sections you can add, grouped by phase of flight. "Approach" and "Landing" are numbered (Approach 1, 2…). */
 type Group = { h: string; items: string[] };
 const VFR_GROUPS: Group[] = [
-  { h: "Before takeoff", items: ["Preflight", "Engine start", "Taxi", "Run-up"] },
+  { h: "Before takeoff", items: ["Preflight", "Engine start", "Pre-taxi", "Taxi", "Run-up"] },
   { h: "Departure", items: ["Takeoff", "Departure · Class D", "Departure · untowered"] },
   { h: "Airwork", items: ["Slow flight", "Stalls", "Steep turns", "Ground reference", "Emergencies", "Airwork", "Navigation"] },
   { h: "Arrival", items: ["Arrival · Class D", "Arrival · untowered", "Pattern"] },
   { h: "After landing", items: ["Shutdown", "Overall"] },
 ];
 const IFR_GROUPS: Group[] = [
-  { h: "Before takeoff", items: ["Preflight", "Engine start", "Clearance", "Taxi", "Run-up"] },
+  { h: "Before takeoff", items: ["Preflight", "Engine start", "Clearance", "Pre-taxi", "Taxi", "Run-up"] },
   { h: "Departure", items: ["Takeoff", "Departure procedure", "Departure · Class D"] },
   { h: "En route", items: ["En route", "Holding", "Unusual attitudes", "Partial panel", "Lost comms", "Emergencies"] },
   { h: "Arrival", items: ["Missed approach", "Circle to land", "Arrival · Class D"] },
   { h: "After landing", items: ["Shutdown", "Overall"] },
 ];
 export const SEG_PRESETS = [...VFR_GROUPS, ...IFR_GROUPS].flatMap((g) => g.items);
-const DEFAULT = ["Engine start", "Taxi", "Departure · Class D", "Approach & landing 1", "Overall"];
+const DEFAULT = ["Engine start", "Pre-taxi", "Taxi", "Departure · Class D", "Approach & landing 1", "Overall"];
 const APLD = "Approach & landing";
-const DEFAULT_IFR = ["Clearance", "Departure procedure", "Approach 1", "Overall"];
+const DEFAULT_IFR = ["Clearance", "Pre-taxi", "Departure procedure", "Approach 1", "Overall"];
 const TPL = "cfi.v1.segtpl";
 const isIfr = (goal?: string) => goal === "Instrument" || goal === "CFII";
 
