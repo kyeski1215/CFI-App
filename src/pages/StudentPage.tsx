@@ -391,7 +391,7 @@ function SkillRater({ goal, skills, ratings, onChange }: { goal: string; skills:
   };
   const extra = Object.keys(ratings).filter((k) => !skills.includes(k));
   return (
-    <details className="fold full rater" open>
+    <details className="fold full rater" open={n > 0}>
       <summary>
         <span className="ft">How did it go?</span>
         {n > 0 && <span className="small muted">{n} rated</span>}
