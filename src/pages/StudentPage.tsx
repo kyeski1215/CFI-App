@@ -823,15 +823,15 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
           <>
             <TailPicker student={student} value={e.tail ?? ""} onChange={(tail) => set({ tail })} />
             <label className="f">Hours<input inputMode="decimal" value={e.hrs ?? ""} onChange={(ev) => set({ hrs: ev.target.value })} /></label>
-            <label className="f">Landings day / night
-              <div className="row" style={{ flexWrap: "nowrap" }}>
-                <input inputMode="numeric" aria-label="Day landings" value={e.ldgDay ?? ""} onChange={(ev) => set({ ldgDay: ev.target.value })} />
-                <input inputMode="numeric" aria-label="Night landings" value={e.ldgNight ?? ""} onChange={(ev) => set({ ldgNight: ev.target.value })} />
-              </div>
-            </label>
-            <details className="full fold sub moretimes" open={!!(e.night || e.solo || e.xc || e.inst || e.approaches || e.prep)}>
-              <summary><span className="ft small">More times</span><span className="small muted">{[e.night && "night", e.solo && "solo", e.xc && "XC", e.inst && "instrument", e.approaches && "approaches", e.prep && "checkride prep"].filter(Boolean).join(" · ") || "night, solo, XC, instrument"}</span></summary>
+            <details className="full fold sub moretimes" open={!!(e.ldgDay || e.ldgNight || e.night || e.solo || e.xc || e.inst || e.approaches || e.prep)}>
+              <summary><span className="ft small">More fields</span><span className="small muted">{[(e.ldgDay || e.ldgNight) && "landings", e.night && "night", e.solo && "solo", e.xc && "XC", e.inst && "instrument", e.approaches && "approaches", e.prep && "checkride prep"].filter(Boolean).join(" · ") || "landings, night, solo, XC, instrument"}</span></summary>
               <div className="fb fields">
+                <label className="f">Landings day / night
+                  <div className="row" style={{ flexWrap: "nowrap" }}>
+                    <input inputMode="numeric" aria-label="Day landings" value={e.ldgDay ?? ""} onChange={(ev) => set({ ldgDay: ev.target.value })} />
+                    <input inputMode="numeric" aria-label="Night landings" value={e.ldgNight ?? ""} onChange={(ev) => set({ ldgNight: ev.target.value })} />
+                  </div>
+                </label>
                 <label className="f">Night hrs<input inputMode="decimal" value={e.night ?? ""} onChange={(ev) => set({ night: ev.target.value })} /></label>
                 <label className="f">Solo hrs (of total)<input inputMode="decimal" value={e.solo ?? ""} onChange={(ev) => set({ solo: ev.target.value })} placeholder="0 = all dual" /></label>
                 <label className="f">Cross-country hrs<input inputMode="decimal" value={e.xc ?? ""} onChange={(ev) => set({ xc: ev.target.value })} /></label>
