@@ -2,9 +2,10 @@
 // the public app. Your own key ("A" is …) lives in your synced profile, which only your account can read:
 // you see the names, students and other CFIs see "Examiner A".
 import { getProfile } from "./profile";
+import { activePack } from "./pack";
 
 export const EXAMINER_CODES = ["A", "B", "C", "D"];
-const names = () => getProfile()?.examinerNames ?? {};
+const names = (): Record<string, string> => ({ ...(activePack()?.examinerNames ?? {}), ...(getProfile()?.examinerNames ?? {}) });
 const isCode = (v: string) => /^[A-Z]$/.test(v);
 
 /** "Mike" for you if you've set it, otherwise "Examiner B". Anything that isn't a code is shown as typed. */

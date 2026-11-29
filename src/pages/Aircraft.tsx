@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useCopy } from "../components/ui";
 import { create, fmtDate, newId, put, remove, snapshot, todayStr, useCollection, type BaseRec } from "../lib/store";
 import { useSharedFleet, type AircraftShared } from "../lib/sync";
+import { activePack } from "../lib/pack";
 
 export interface AircraftLink { title: string; url: string; kind: string }
 export interface Squawk { id: string; date: string; tail?: string; text: string; resolved?: boolean }
 export interface AircraftRec extends BaseRec {
   name: string;
-  tails?: string; // "N301BL N402BL"
+  tails?: string; // "N12345 N67890"
   links?: AircraftLink[];
   vspeeds?: Record<string, string>;
   notes?: string;
@@ -32,7 +33,7 @@ export function AircraftSection() {
     <>
       {fleetSorted.length > 0 && (
         <section className="list">
-          {!studentOnly && <div className="row"><h2>Blitz fleet</h2><span className="muted small">shared, read-only</span></div>}
+          {!studentOnly && <div className="row"><h2>{activePack()?.name ?? "School"} fleet</h2><span className="muted small">shared, read-only</span></div>}
           {fleetSorted.map((a) => <FleetCard key={a.id} a={a} open={open === "f-" + a.id} onToggle={() => setOpen(open === "f-" + a.id ? null : "f-" + a.id)} />)}
         </section>
       )}
@@ -93,7 +94,7 @@ function AircraftDetail({ a, update }: { a: AircraftRec; update: (p: Partial<Air
   return (
     <div className="acdetail">
       <label className="f">Name<input value={a.name} onChange={(e) => update({ name: e.target.value })} /></label>
-      <label className="f">Tail numbers<input value={a.tails ?? ""} placeholder="N301BL N402BL" onChange={(e) => update({ tails: e.target.value.toUpperCase() })} /></label>
+      <label className="f">Tail numbers<input value={a.tails ?? ""} placeholder="N12345 N67890" onChange={(e) => update({ tails: e.target.value.toUpperCase() })} /></label>
 
       <div>
         <div className="xhead"><span>Documents & resources</span></div>

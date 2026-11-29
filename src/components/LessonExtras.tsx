@@ -2,7 +2,9 @@
 import { pplHomework } from "../lib/ppl";
 // Built-in content comes from src/data/lessons.json; edits are saved as a "lessons" record with id = lesson key.
 import { useState, type ReactNode } from "react";
-import raw from "../data/lessons.json";
+import rawGeneric from "../data/lessons.json";
+import { packFile } from "../lib/pack";
+const raw = packFile("lessons", rawGeneric);
 import { get, put, useRecord, type BaseRec } from "../lib/store";
 
 type Hw = [string, string];

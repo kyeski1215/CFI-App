@@ -16,6 +16,7 @@ import {
 } from "./store";
 import { buildCard, type StudentCard } from "./card";
 import { getProfile } from "./profile";
+import { applyPack, type SchoolPack } from "./pack";
 import type { Resource, Ride, Student } from "./types";
 
 // The publishable key is designed to ship in client code; row-level security protects the data.
@@ -151,6 +152,7 @@ function onSession(session: Session | null) {
   loadMyCards();
   loadSharedLibrary();
   loadSharedFleet();
+  loadPack();
 }
 
 export function initSync() {
@@ -160,6 +162,7 @@ export function initSync() {
   supabase.auth.getSession().then(({ data }) => onSession(data.session));
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
+      applyPack(null);
       try { localStorage.removeItem(MY_CARDS); localStorage.removeItem(FLEET); } catch { /* ignore */ }
       fleetState = { items: [], loaded: false };
       fleetSubs.forEach((f) => f());
@@ -175,6 +178,7 @@ export function initSync() {
       loadMyCards();
       loadSharedLibrary();
       loadSharedFleet();
+      loadPack();
     }
   });
   window.setInterval(() => document.visibilityState === "visible" && syncNow(), 60_000);
@@ -316,6 +320,25 @@ export async function loadSharedLibrary() {
   const items = (data ?? []).map((r) => r.data as Resource).filter((r) => r && r.url && !r.builtinId && !r.hidden);
   try { localStorage.setItem(SHARED_LIB, JSON.stringify(items)); } catch { /* ignore */ }
   setLib({ items, isOwner: owner.data === true, loaded: true });
+}
+
+/* ---- school starter pack ---- */
+// The pack is one record ("pack"/"blitz") on the pack owner's account, readable by school members and
+// their students (supabase/blitz-pack.sql). A change reloads the app once so it applies everywhere.
+export const PACK_ID = "blitz";
+export async function loadPack() {
+  if (!supabase || !state.session) return;
+  const { data, error } = await supabase.from("records").select("data,deleted").eq("collection", "pack").eq("id", PACK_ID);
+  if (error) return; // offline or not set up: keep the cached copy
+  const row = (data ?? []).find((r) => !r.deleted);
+  applyPack(row?.data && (row.data as SchoolPack).files ? (row.data as SchoolPack) : null);
+}
+/** Pack owner only: publish (replace) the pack. The database only accepts this from the owner's account. */
+export async function publishPack(pack: SchoolPack) {
+  if (!supabase || !state.session) throw new Error("Sign in first.");
+  const { error } = await supabase.from("records").upsert({ user_id: state.session.user.id, collection: "pack", id: PACK_ID, data: pack, updated_ms: Date.now(), deleted: false });
+  if (error) throw new Error(error.message);
+  applyPack(pack);
 }
 
 /* ---- Blitz fleet ---- */

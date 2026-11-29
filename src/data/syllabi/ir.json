@@ -385,7 +385,7 @@
      "homework": [
       "IG4",
       "IG5",
-      "Chair fly the KOGD departure procedure"
+      "Chair fly your home airport's departure procedure"
      ],
      "groundPrereqs": [
       "IG4",
@@ -425,7 +425,7 @@
      "homework": [
       "IG7",
       "IG8",
-      "Chair fly the KOGD VOR-A and RNAV 03"
+      "Chair fly a local VOR and RNAV approach"
      ],
      "groundPrereqs": [
       "IG7",
@@ -444,7 +444,7 @@
       "Missed approach from DA"
      ],
      "homework": [
-      "Chair fly the KOGD ILS 03"
+      "Chair fly a local ILS"
      ],
      "groundPrereqs": []
     },
@@ -460,7 +460,7 @@
       "Sidestep maneuvers"
      ],
      "homework": [
-      "Chair fly the KOGD ILS 03 circle to 21"
+      "Chair fly a local approach with a circle to land"
      ],
      "groundPrereqs": []
     },
@@ -612,12 +612,7 @@
       "IG10",
       "IG11"
      ],
-     "route": [
-      "KOGD",
-      "KTWF",
-      "KPIH",
-      "KOGD"
-     ],
+     "route": [],
      "meets": "61.65(d)(2)(ii): 250 NM along airways or ATC-directed routing, an approach at each airport, three different kinds of approaches. Confirm the distance when planning."
     },
     {

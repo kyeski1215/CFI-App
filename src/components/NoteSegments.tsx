@@ -5,6 +5,7 @@ import InfoTip from "./InfoTip";
 import { useEffect, useRef, useState } from "react";
 import { newId } from "../lib/store";
 import { getProfile } from "../lib/profile";
+import { activePack } from "../lib/pack";
 import type { LogEntry, NoteSeg } from "../lib/types";
 import SwipeRow from "./SwipeRow";
 import { useToast } from "./ui";
@@ -35,11 +36,12 @@ const isIfr = (goal?: string) => goal === "Instrument" || goal === "CFII";
 
 /** Approach types and the airports you fly to most; any other airport you type is remembered. */
 const AP_TYPES = ["ILS", "LOC", "RNAV", "VOR"];
-const HOME_APTS = ["KOGD", "KBMC", "KTVY", "KPVU", "KLGU"];
+/** Quick-pick airports: yours from Settings, else your school pack's. Any other airport you type is remembered. */
+const homeApts = (): string[] => getProfile()?.airports ?? activePack()?.airports ?? [];
 const APT_KEY = "cfi.v1.apts";
 const recentApts = (): string[] => { try { return JSON.parse(localStorage.getItem(APT_KEY) ?? "[]"); } catch { return []; } };
 const rememberApt = (a: string) => {
-  if (!a || HOME_APTS.includes(a)) return;
+  if (!a || homeApts().includes(a)) return;
   try { localStorage.setItem(APT_KEY, JSON.stringify([a, ...recentApts().filter((x) => x !== a)].slice(0, 4))); } catch { /* private mode */ }
 };
 
@@ -282,7 +284,7 @@ function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, grip }: {
     onChange({ ap, label: apLabel(num![1], ap) });
     if (ap.type && ap.apt && !("rwy" in p)) setPicking(false);
   };
-  const apts = [...HOME_APTS, ...recentApts()];
+  const apts = [...new Set([...homeApts(), ...recentApts()])];
   return (
     <div className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "")}>
       <div className="seghead">

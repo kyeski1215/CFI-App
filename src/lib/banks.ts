@@ -3,7 +3,10 @@
 // The app starts with only the small index (names, sections, question ids); the full questions
 // load on demand when a mock checkride is opened (see useFullBank).
 import { useEffect, useState } from "react";
-import index from "../data/banks-index.json";
+import indexGeneric from "../data/banks-index.json";
+import { packFile } from "./pack";
+// The school pack's banks (with its local questions and examiner gouges) if in one, otherwise the generic banks.
+const index = packFile("banks-index", indexGeneric);
 
 /** [id, question, answer key, reference, {examiner: 1 = on their gouge, 2 = spends real time there}] */
 export type Question = [string, string, string, string, Record<string, number>];
@@ -35,7 +38,8 @@ export const BANKS = index as unknown as Record<string, BankMeta>;
 
 let full: Promise<Record<string, Bank>> | null = null;
 export function loadFullBanks() {
-  full ??= import("../data/banks.json").then((m) => m.default as unknown as Record<string, Bank>);
+  const fromPack = packFile<Record<string, Bank> | null>("banks", null);
+  full ??= fromPack ? Promise.resolve(fromPack) : import("../data/banks.json").then((m) => m.default as unknown as Record<string, Bank>);
   return full;
 }
 /** The full question bank for one checkride, loaded on first use (undefined while loading). */

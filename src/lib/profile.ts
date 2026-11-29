@@ -9,6 +9,10 @@ export interface Profile extends BaseRec {
   segDefaults?: { vfr?: string[]; ifr?: string[] };
   /** Your private key for the mock banks' examiner codes, e.g. { A: "Steve" }. Never shared with students. */
   examinerNames?: Record<string, string>;
+  /** Your quick-pick airports for instrument approaches (overrides your school pack's list). */
+  airports?: string[];
+  /** Pack owner: include your examiner names in the pack for its member CFIs. */
+  packShareNames?: boolean;
 }
 const ID = "me";
 export const useProfile = () => useRecord<Profile>("profile", ID);

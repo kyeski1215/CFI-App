@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { phaseRank, presetLabels, startLabels, type SegKind } from "./NoteSegments";
 import { saveProfile, useProfile } from "../lib/profile";
+import { activePack } from "../lib/pack";
 
 const KINDS: [SegKind, string][] = [["vfr", "Private-style"], ["ifr", "Instrument"]];
 
@@ -59,6 +60,11 @@ export default function SegDefaults() {
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(custom); setCustom(""); } }} />
         <button type="button" className="btn sm" disabled={!custom.trim()} onClick={() => { add(custom); setCustom(""); }}>Add</button>
       </div>
+      <label className="f full">Approach airports (instrument)
+        <input defaultValue={(profile?.airports ?? activePack()?.airports ?? []).join(" ")} placeholder="e.g. KABC KDEF"
+          onBlur={(e) => { const v = e.target.value.toUpperCase().split(/[\s,]+/).filter(Boolean); saveProfile({ airports: v.length ? v : undefined }); }} />
+        <small className="muted">Quick picks when you add an approach. Airports you type in a lesson are remembered too.</small>
+      </label>
       {mine?.length ? (
         <div className="row"><button type="button" className="btn ghost sm" onClick={() => save(undefined)}>Go back to copying my last flight</button></div>
       ) : null}

@@ -3,6 +3,7 @@ import raw from "../data/curriculum.json";
 import { todayStr } from "./store";
 import type { Student } from "./types";
 import { pplDetail, pplSections, syllabusSections } from "./ppl";
+import { activePack, packFile } from "./pack";
 
 export interface GroundTask {
   t: string;
@@ -17,7 +18,9 @@ export interface GuideSection {
   items: [string, string, string?][]; // key, label, done-when
 }
 
-const C = raw as unknown as {
+// The school pack's curriculum (onboarding checklists, ground topics, tails…) if in one, otherwise generic.
+const C = packFile("curriculum", raw) as unknown as {
+  DOCS?: GuideSection[];
   DAYS: string[];
   SLOTS: [string, string][];
   GOALS: string[];
@@ -33,7 +36,7 @@ const C = raw as unknown as {
   PRESOLO: Record<string, PresoloLesson>;
 };
 
-/** sub = [item, 61.87(d) item numbers "1,3", Blitz stage-check items "1.1,1.3"] */
+/** sub = [item, 61.87(d) item numbers "1,3", school stage-check items "1.1,1.3"] */
 export interface PresoloLesson {
   time: string;
   scen?: string;
@@ -67,7 +70,8 @@ export function groupSkills(goal: string, skills: string[]): { h: string | null;
 export const D87 = C.D87;
 export const BSC = C.BSC;
 export const PRESOLO = C.PRESOLO;
-export const TAILS = ["N122XP", "N9547W", "N99832", "N402BL", "N301BL", "N603BL", "N2569Q"];
+/** Tail numbers from the school pack (your own aircraft and the shared fleet are added where tails are picked). */
+export const TAILS: string[] = activePack()?.tails ?? [];
 export const OVERDUE_DAYS = 10;
 
 export const statusClass = (st: string) => (STATUSES.find((s) => s[0] === st) ?? ["", "p-mute"])[1];
@@ -94,34 +98,7 @@ export function guideFor(s: Student): GuideSection[] | null {
   const syl = syllabusSections(s.goal);
   if (!syl) return null;
   return [
-    {
-      id: "pdocs",
-      n: "Documents in the Blitz system",
-      note: "Check each one is uploaded or on file, not just shown to you.",
-      items: [
-        ["cert", "Pilot certificate"],
-        ["med", "Medical certificate (or BasicMed)"],
-        ["id", "Photo ID"],
-        ["cit", "Citizenship verified + TSA logbook endorsement"],
-        ["forms", "Blitz forms + rental agreement signed"],
-        ["waiver", "Waiver signed"],
-        ["ins", "Renter's insurance"],
-        ["fsp", "Flight Schedule Pro account + payment on file"],
-        ["badge", "Airport badge"],
-        ["sportys", "Sporty's course access"],
-      ],
-    },
-    {
-      id: "pstart",
-      n: "Getting started",
-      note: "Settle the plan before the first lesson.",
-      items: [
-        ["logbook", "Logbook reviewed — prior time and currency"],
-        ["plan", "Goal, timeline and budget discussed"],
-        ["sched", "Schedule agreed, next 2 weeks booked"],
-        ["checkout", "Checked out in the Blitz aircraft they'll fly"],
-      ],
-    },
+    ...((C.DOCS ?? []) as GuideSection[]),
     ...syl,
   ];
 }
@@ -169,7 +146,7 @@ export function guideProgress(s: Student) {
   return { done, total, next, nextItem };
 }
 
-/** Which 61.87(d) items and Blitz stage-check items the checked pre-solo sub-items cover. */
+/** Which 61.87(d) items and school stage-check items the checked pre-solo sub-items cover. */
 export function coverage(guide: Record<string, string>) {
   const d87 = new Set<number>(), bsc = new Set<string>();
   for (const [id, L] of Object.entries(PRESOLO))

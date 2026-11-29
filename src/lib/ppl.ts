@@ -1,10 +1,11 @@
 // The Private Pilot syllabus (src/data/ppl-syllabus.json) turned into the app's training-plan sections,
 // plus full lesson / ground-module details for the Syllabus tab, briefings and the student side.
-import raw from "../data/ppl-syllabus.json";
-import irRaw from "../data/syllabi/ir.json";
-import cplRaw from "../data/syllabi/cpl.json";
-import cfiRaw from "../data/syllabi/cfi.json";
-import cfiiRaw from "../data/syllabi/cfii.json";
+import rawGeneric from "../data/ppl-syllabus.json";
+import irGeneric from "../data/syllabi/ir.json";
+import cplGeneric from "../data/syllabi/cpl.json";
+import cfiGeneric from "../data/syllabi/cfi.json";
+import cfiiGeneric from "../data/syllabi/cfii.json";
+import { activePack, packFile } from "./pack";
 import type { GuideSection } from "./curriculum";
 import { get, put, type BaseRec } from "./store";
 
@@ -43,7 +44,9 @@ export interface PlanDetail {
   detail?: string;
 }
 
-type Raw = typeof raw;
+// The school pack's syllabus if this CFI is in one, otherwise the generic copy.
+const raw = packFile("ppl-syllabus", rawGeneric);
+type Raw = typeof rawGeneric;
 export const PPL = raw as Raw;
 export const PPL_PRINCIPLES: string[] = PPL.principles;
 export const PPL_RUNNING: { id: string; name: string; detail: string }[] = PPL.runningThrough;
@@ -84,7 +87,8 @@ export interface Syllabus {
 }
 const rawStages = (r: unknown) => r as Syllabus;
 export const SYLLABI: Record<string, Syllabus> = {
-  Instrument: rawStages(irRaw), Commercial: rawStages(cplRaw), CFI: rawStages(cfiRaw), CFII: rawStages(cfiiRaw),
+  Instrument: rawStages(packFile("syllabi/ir", irGeneric)), Commercial: rawStages(packFile("syllabi/cpl", cplGeneric)),
+  CFI: rawStages(packFile("syllabi/cfi", cfiGeneric)), CFII: rawStages(packFile("syllabi/cfii", cfiiGeneric)),
 };
 for (const syl of Object.values(SYLLABI))
   for (const st of syl.stages) {
@@ -115,7 +119,10 @@ export const MODULE_RE = /\b((?:IIG|IG|CG|FG|G)\d+)\b/;
 export type PlanEdit = Partial<Pick<PlanDetail, "name" | "objective" | "doneWhen" | "briefing" | "hood" | "homework" | "steps" | "inFlight" | "profile" | "note" | "cfiNote" | "due" | "covers" | "sources" | "oralCheck" | "detail">>;
 interface EditsRec extends BaseRec { edits: Record<string, PlanEdit> }
 const EDITS_ID = "ppl-syllabus";
-export const pplEdits = (): Record<string, PlanEdit> => get<EditsRec>("profile", EDITS_ID)?.edits ?? {};
+/** Wording edits: the school pack's (from its owner), then your own on top. */
+export const pplEdits = (): Record<string, PlanEdit> => ({ ...((activePack()?.edits ?? {}) as Record<string, PlanEdit>), ...(get<EditsRec>("profile", EDITS_ID)?.edits ?? {}) });
+/** Just your own edits (what the pack owner publishes). */
+export const ownPplEdits = (): Record<string, PlanEdit> => get<EditsRec>("profile", EDITS_ID)?.edits ?? {};
 export function savePplEdit(id: string, patch: PlanEdit | null) {
   const cur = get<EditsRec>("profile", EDITS_ID);
   const edits = { ...(cur?.edits ?? {}) };

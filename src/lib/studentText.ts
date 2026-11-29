@@ -5,6 +5,7 @@ import { pplDetail } from "./ppl";
 import { headName, tipFor } from "./skillTips";
 import { fmtDate, todayStr } from "./store";
 import type { LogEntry, Student } from "./types";
+import { getProfile } from "./profile";
 
 export const firstName = (n: string) => String(n || "").trim().split(/\s+/)[0] || "there";
 
@@ -217,7 +218,7 @@ function sectionedText(s: Student, e: LogEntry, segs: NonNullable<LogEntry["segs
 /** The original artifact's drafting instructions, for pasting into the Claude app with the notes. */
 export function claudePrompt(s: Student, e: LogEntry) {
   const rated = Object.entries(e.ratings ?? {}).map(([k, r]) => `${r === "good" ? "good" : "needs work"}: ${tipFor(k).say}`).join("; ");
-  return `You are helping a CFI (flight instructor) at Blitz Aviation in Ogden, Utah, turn rough post-flight notes into a text message to send to the student.
+  return `You are helping a CFI (flight instructor)${getProfile()?.schoolName ? ` at ${getProfile()!.schoolName}` : ""} turn rough post-flight notes into a text message to send to the student.
 
 Student first name: ${firstName(s.name)}
 Training toward: ${s.goal || ""}

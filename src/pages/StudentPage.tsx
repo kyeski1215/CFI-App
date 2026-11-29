@@ -778,7 +778,7 @@ function MoreFields({ e, set }: { e: LogEntry; set: (p: Partial<LogEntry>) => vo
   );
 }
 
-/** Every tail number we know: your aircraft, the shared Blitz fleet, and tails this student has flown. */
+/** Every tail number we know: your aircraft, the school fleet and pack, and tails this student has flown. */
 function useTailGroups(student: Student) {
   const own = useCollection<{ id: string; name: string; tails?: string } & BaseRec>("aircraft");
   const fleet = useSharedFleet().items;
@@ -1067,7 +1067,7 @@ function Lesson({ k, label, when, L, s, mark }: {
               <MarkRow key={sk} label={sub[0]} value={guideMark(s, sk)} onSet={(m) => mark(sk, m)}
                 tags={<>
                   {sub[1] && <span className="tag" title="61.87(d) solo endorsement items">{sub[1].split(",").map((x) => "d" + x).join(" ")}</span>}
-                  {sub[2] && <span className="tag bsc" title="Blitz first-solo stage check items">SC {sub[2].replace(/,/g, " ")}</span>}
+                  {sub[2] && <span className="tag bsc" title="First-solo stage check items">SC {sub[2].replace(/,/g, " ")}</span>}
                 </>} />
             );
           })}
@@ -1190,7 +1190,7 @@ function Coverage({ guide }: { guide: Record<string, string> }) {
       <div className="covg">
         {D87.map((t, i) => <span key={i} className={"cv" + (d87.has(i + 1) ? " on" : "")}>({i + 1}) {t}</span>)}
       </div>
-      <div className="kv">Blitz first solo stage check items covered · <b className="mono">{bd}/{bt}</b></div>
+      <div className="kv">First solo stage check items covered · <b className="mono">{bd}/{bt}</b></div>
       <div className="covg">
         {stage.map((x, i) => (
           <span key={i} className={"cv" + (x.d === x.cnt ? " on" : x.d ? " part" : "")}>{i + 1}. {x.n} <span className="mono">{x.d}/{x.cnt}</span></span>

@@ -6,6 +6,7 @@ import { signIn, signOut, signUp, syncConfigured, syncNow, useSharedLibrary, use
 import BlitzAccess from "../components/BlitzAccess";
 import SegDefaults from "../components/SegDefaults";
 import ExaminerKey from "../components/ExaminerKey";
+import PackCard from "../components/PackCard";
 import { ACCENTS, setAccent, setTheme, useAccent, useTheme, type ThemeMode } from "../lib/theme";
 import { checkForUpdate, forceRefresh } from "../lib/updates";
 import { logoFromFile, saveProfile, useProfile } from "../lib/profile";
@@ -55,6 +56,8 @@ export default function Settings() {
           }} />
         </div>
       </section>
+
+      <PackCard />
 
       <SegDefaults />
 
