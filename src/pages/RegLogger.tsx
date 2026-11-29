@@ -116,7 +116,7 @@ export default function RegLogger() {
               <button className="btn primary" style={{ flex: 1 }} onClick={() => copy(text)}>Copy</button>
               {student && (
                 <button className="btn primary" style={{ flex: 1 }}
-                  onClick={() => nav(`/students/${student.id}?tab=Log&regs=${encodeURIComponent(formatRegs([...sel.values()], "compact"))}`)}>
+                  onClick={() => nav(`/students/${student.id}?tab=Log&regs=${encodeURIComponent(formatRegs([...sel.values()], "compact"))}${params.get("entry") && student.id === params.get("student") ? "&entry=" + params.get("entry") : ""}`)}>
                   Add to {student.name.split(" ")[0]}'s log
                 </button>
               )}

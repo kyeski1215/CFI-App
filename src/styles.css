@@ -946,3 +946,32 @@ button.lrow { width: 100%; border: 0; background: none; font: inherit; color: in
 .segswipe.lifted { position: relative; z-index: 5; overflow: visible; transition: none; }
 .segswipe.lifted .seg { box-shadow: 0 10px 28px rgba(0,0,0,.18); }
 .segswipe.lifted .swipedel { visibility: hidden; }
+
+/* ⓘ explanations */
+.infotip { position: relative; display: inline-flex; vertical-align: middle; }
+.infobtn { width: 22px; height: 22px; padding: 0; border: 0 !important; background: none !important; color: var(--muted); display: grid; place-items: center; cursor: pointer; box-shadow: none !important; }
+.infobtn svg { width: 17px; height: 17px; }
+.infobtn[aria-expanded=true] { color: var(--accent); }
+.infopop { position: absolute; top: calc(100% + 6px); right: -8px; z-index: 40; width: min(280px, 78vw); padding: 10px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left; white-space: normal; box-shadow: var(--shadow-float, 0 8px 24px rgba(0,0,0,.2)); }
+.infotip.left .infopop { right: auto; left: -8px; }
+
+/* ---- One tag look everywhere ----
+   Same size, weight and corners for every status tag, and one colour meaning:
+   green = satisfactory / good / pass, orange = work on, red = unsatisfactory / fail,
+   accent = information, grey = neutral. */
+.pill, .gp, .rated, .srtag, .prevg, .kindtag, .ex, .softchips span {
+  font-family: var(--f-body); font-size: 12px; font-weight: 650; line-height: 1.4; letter-spacing: 0;
+  padding: 2px 8px; border-radius: 7px; border: 0; white-space: nowrap; vertical-align: 1px;
+}
+.softchips span { font-size: 13px; padding: 4px 10px; white-space: normal; }
+.gp { min-width: 26px; height: auto; justify-content: center; }
+.pill.p-good, .gp.S, .rated.good, .srtag.sr-S, .prevg.S, .softchips span.g { background: var(--good-soft); color: var(--good); }
+.pill.p-warn, .gp.W, .rated.work, .srtag.sr-W, .prevg.W, .softchips span { background: var(--warn-soft); color: var(--warn); }
+.pill.p-bad, .gp.U, .srtag.sr-U, .prevg.U { background: var(--bad-soft); color: var(--bad); }
+.pill.p-acc, .pill.p-blue, .ex { background: var(--accent-soft); color: var(--accent); }
+.pill.p-mute, .prevg { background: var(--fill); color: var(--muted); }
+.ex { margin-left: 6px; font-size: 11px; padding: 1px 7px; }
+.ex.hot { background: var(--accent); color: var(--on-accent); }
+.srtag { margin-left: 6px; font-size: 11px; padding: 1px 7px; }
+/* Prep item types (Read, Watch, Do, Study, Quiz) are labels, not statuses: neutral, so colour keeps its meaning. */
+.kindtag.k-Read, .kindtag.k-Watch, .kindtag.k-Do, .kindtag.k-Study, .kindtag.k-Quiz { background: var(--fill); color: var(--muted); filter: none; }

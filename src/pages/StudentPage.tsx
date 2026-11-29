@@ -1,6 +1,7 @@
+import InfoTip from "../components/InfoTip";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Avatar, BackLink, Bar, IconChip, useCopy, useToast } from "../components/ui";
+import { Avatar, BackLink, Bar, IconChip, Modal, useCopy, useToast } from "../components/ui";
 import LessonExtras from "../components/LessonExtras";
 import { mockSummary, skillSummary, type SkillStat } from "../lib/skills";
 import { claudePrompt, firstName, smsHref, studentText, type TextMode } from "../lib/studentText";
@@ -116,7 +117,7 @@ export default function StudentPage() {
 
       <div key={tab} className="tabfade">
       {tab === "Overview" && <Overview s={s} update={update} goTo={setTab} onDelete={() => { const snap = snapshot("Before deleting " + s.name); remove("students", s.id); nav("/students"); toast(s.name + " deleted", { label: "Undo", run: () => restoreSnapshot(snap) }); }} />}
-      {tab === "Log" && <Log s={s} update={update} prefillRegs={params.get("regs") ?? ""} />}
+      {tab === "Log" && <Log s={s} update={update} prefillRegs={params.get("regs") ?? ""} regsEntry={params.get("entry") ?? ""} />}
       {tab === "Syllabus" && <Syllabus s={s} update={update} />}
       {tab === "ACS" && <Ground s={s} update={update} />}
       {tab === "Mocks" && <StudentMocks s={s} />}
@@ -339,10 +340,9 @@ function StudentTextBox({ s, e, onText }: { s: Student; e: LogEntry; onText: (t:
           </div>
         </>
       )}
-      <div className="small muted">
-        Want it rewritten with chair-fly steps?{" "}
+      <div className="row small">
         <button type="button" className="linkbtn" disabled={!hasNotes} onClick={() => copy(claudePrompt(s, e), "Copied. Paste into the Claude app")}>Copy for Claude</button>
-        , paste into the Claude app, then paste its reply back in here.
+        <InfoTip label="About Copy for Claude">Copies your notes with instructions for a rewrite with chair-fly steps. Paste it into the Claude app, then paste its reply back in here.</InfoTip>
       </div>
     </div>
   );
@@ -403,7 +403,7 @@ function HoursCard({ s, update }: P) {
         <span className={"pill " + (hp.met === hp.total ? "p-good" : "p-mute")}>{hp.met}/{hp.total} met</span>
         <button className="btn ghost sm" onClick={() => setEdit(!edit)}>{edit ? "Done" : "Add other time"}</button>
       </div>
-      <div className="small muted">{hp.title}. From the lesson log{s.priorHours ? ` plus ${s.priorHours} prior hours` : ""}.{edit ? " Add time from the student's own logbook (solo, PIC, earlier instructors) on each line." : ""}</div>
+      <div className="small muted row" style={{ gap: 4 }}>{hp.title}<InfoTip label="About these hours">Counted from the lesson log{s.priorHours ? ` plus ${s.priorHours} prior hours` : ""}. Use Add other time for time from the student's own logbook (solo, PIC, earlier instructors). Checkride prep counts lessons marked "Checkride prep" since {fmtDate(hp.prepSince)} (a conservative 2-calendar-month window). Always verify against the logbook before endorsing.</InfoTip></div>
       <div className="hreqs">
         {hp.rows.map((r) => (
           <div key={r.req.key} className={"hreq" + (r.met ? " met" : "")}>
@@ -430,7 +430,6 @@ function HoursCard({ s, update }: P) {
           </div>
         ))}
       </div>
-      <div className="small muted">Checkride prep counts lessons marked "Checkride prep" since {fmtDate(hp.prepSince)} (conservative 2-calendar-month window). Always verify against the student's logbook before endorsing.</div>
     </section>
   );
 }
@@ -450,7 +449,7 @@ function StrengthsCard({ s, goTo }: { s: Student; goTo: (t: Tab) => void }) {
       </div>
       {empty && (
         <div className="small muted">
-          Fills in automatically. When you log a lesson, tap ✓ or ✗ on the skills you covered under “How did it go?”. Mock checkride grades count too.
+          Fills in from the Satisfactory / Work on / Unsatisfactory ratings on each part of a logged flight, plus mock checkride grades.
           <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => goTo("Log")}>Go to the log</button></div>
         </div>
       )}
@@ -579,18 +578,25 @@ const isBlank = (e: LogEntry) => !["tail", "hrs", "night", "ldgDay", "ldgNight",
 
 // Everything typed here is written to the student record on each change (local storage first, then sync),
 // so a dead phone or closed app never loses it. A draft only goes away by saving it to the log or discarding it.
-function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
+function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; regsEntry: string }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [wrap, setWrap] = useState<string | null>(null); // the saved lesson whose Wrap up sheet is open
   const [, setParams] = useSearchParams();
   const copy = useCopy();
   const draft = s.logDraft;
+  const addRegs = (cur: string | undefined) => (cur ? (cur.includes(prefillRegs) ? cur : cur + "; " + prefillRegs) : prefillRegs);
 
-  // Regs sent from the Reg Logger: add them to the draft once, then drop them from the URL.
+  // Regs sent from the Reg Logger: added once to the lesson they were picked for (or the draft), then dropped from the URL.
   useEffect(() => {
     if (!prefillRegs) return;
-    const d = s.logDraft ?? blankEntry();
-    const regs = d.regs ? (d.regs.includes(prefillRegs) ? d.regs : d.regs + "; " + prefillRegs) : prefillRegs;
-    update({ logDraft: { ...d, regs } });
+    const target = regsEntry && (s.log ?? []).find((x) => x.id === regsEntry);
+    if (target) {
+      update({ log: (s.log ?? []).map((x) => (x.id === target.id ? { ...x, regs: addRegs(x.regs) } : x)) });
+      setWrap(target.id);
+    } else {
+      const d = s.logDraft ?? blankEntry();
+      update({ logDraft: { ...d, regs: addRegs(d.regs) } });
+    }
     setParams({ tab: "Log" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefillRegs]);
@@ -616,9 +622,8 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
           student={s}
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
           title="New lesson"
-          regsLink
           onChange={(p) => update({ logDraft: { ...draft, ...p } })}
-          primary={{ label: "Save to log", run: () => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); } }}
+          primary={{ label: "Save & wrap up", run: () => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); setWrap(draft.id); } }}
           remove={{ label: "Discard draft", confirm: "Discard this draft? What you typed will be deleted.", run: () => update({ logDraft: undefined }), skipConfirm: isBlank(draft) }}
           note="Draft saved automatically. It stays here until you save it to the log or discard it."
         />
@@ -638,6 +643,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
               student={s}
                   onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { log: (s.log ?? []).map((x) => (x.id === e.id ? { ...x, ...p } : x)) } : {}) })}
               title="Edit lesson"
+              onWrap={() => { setEditing(null); setWrap(e.id); }}
               onChange={(p) => patchEntry(e.id, p)}
               primary={{ label: "Done", run: () => setEditing(null) }}
               remove={{ label: "Delete", confirm: "Delete this lesson from the log?", run: () => { update({ log: (s.log ?? []).filter((x) => x.id !== e.id) }); setEditing(null); } }}
@@ -657,6 +663,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
               {e.regs && <div className="regs">{e.regs}</div>}
               <div className="row">
                 <button className="linkbtn" onClick={() => setEditing(e.id)}>Edit</button>
+                <button className="linkbtn" onClick={() => setWrap(e.id)}>Wrap up</button>
                 {e.regs && <button className="linkbtn" onClick={() => copy(e.regs!, "Regs copied")}>Copy regs</button>}
                 {e.text && <button className="linkbtn" onClick={() => copy(e.text!, "Student text copied")}>Copy student text</button>}
               </div>
@@ -665,7 +672,58 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
           ),
         )}
       </section>
+      {wrap && (s.log ?? []).some((x) => x.id === wrap) && <WrapUp s={s} id={wrap} update={update} onClose={() => setWrap(null)} />}
     </>
+  );
+}
+
+/** Step 2 of logging: lesson name and syllabus grade, the extra logbook fields, regs, and the text for the student. */
+function WrapUp({ s, id, update, onClose }: { s: Student; id: string; update: (p: Partial<Student>) => void; onClose: () => void }) {
+  const e = (s.log ?? []).find((x) => x.id === id)!;
+  const set = (p: Partial<LogEntry>) => update({ log: (s.log ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) });
+  const onGrade: Grade = (key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { log: (s.log ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) } : {}) });
+  const groundChecklist = e.kind === "ground" && guideFor(s)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground"));
+  return (
+    <Modal title="Wrap up" onClose={onClose}>
+      <div className="small muted" style={{ marginTop: -6 }}>{fmtDate(e.date)} · {e.kind === "ground" ? "Ground" : e.tail || "Flight"}{e.hrs ? ` · ${e.hrs} hr` : ""} · saved to the log</div>
+      <div className="fields">
+        <label className="f full">Lesson<input value={e.lesson ?? ""} placeholder="e.g. Pattern & Normal Landings" onChange={(ev) => set({ lesson: ev.target.value })} /></label>
+        {!groundChecklist && <SyllabusGrader s={s} e={e} set={set} onGrade={onGrade} />}
+        {e.kind === "flight" && <MoreFields e={e} set={set} />}
+        <div className="f full">
+          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${e.id}`}>Pick from Reg Logger</Link></div>
+          <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
+        </div>
+        <StudentTextBox s={s} e={e} onText={(text) => set({ text })} />
+      </div>
+      <div className="row"><span className="spacer" /><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
+    </Modal>
+  );
+}
+
+/** Landings, night, solo, XC, instrument, approaches and checkride prep, folded away until needed. */
+function MoreFields({ e, set }: { e: LogEntry; set: (p: Partial<LogEntry>) => void }) {
+  return (
+    <details className="full fold sub moretimes" open={!!(e.ldgDay || e.ldgNight || e.night || e.solo || e.xc || e.inst || e.approaches || e.prep)}>
+      <summary><span className="ft small">More fields</span><span className="small muted">{[(e.ldgDay || e.ldgNight) && "landings", e.night && "night", e.solo && "solo", e.xc && "XC", e.inst && "instrument", e.approaches && "approaches", e.prep && "checkride prep"].filter(Boolean).join(" · ") || "landings, night, solo, XC, instrument"}</span></summary>
+      <div className="fb fields">
+        <label className="f">Landings day / night
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            <input inputMode="numeric" aria-label="Day landings" value={e.ldgDay ?? ""} onChange={(ev) => set({ ldgDay: ev.target.value })} />
+            <input inputMode="numeric" aria-label="Night landings" value={e.ldgNight ?? ""} onChange={(ev) => set({ ldgNight: ev.target.value })} />
+          </div>
+        </label>
+        <label className="f">Night hrs<input inputMode="decimal" value={e.night ?? ""} onChange={(ev) => set({ night: ev.target.value })} /></label>
+        <label className="f">Solo hrs (of total)<input inputMode="decimal" value={e.solo ?? ""} onChange={(ev) => set({ solo: ev.target.value })} placeholder="0 = all dual" /></label>
+        <label className="f">Cross-country hrs<input inputMode="decimal" value={e.xc ?? ""} onChange={(ev) => set({ xc: ev.target.value })} /></label>
+        <label className="f">Instrument hrs<input inputMode="decimal" value={e.inst ?? ""} onChange={(ev) => set({ inst: ev.target.value })} placeholder="actual + hood" /></label>
+        <label className="f">Approaches<input inputMode="numeric" value={e.approaches ?? ""} onChange={(ev) => set({ approaches: ev.target.value })} /></label>
+        <label className="check full" style={{ borderBottom: 0 }}>
+          <input type="checkbox" checked={!!e.prep} onChange={() => set({ prep: !e.prep })} />
+          <span className="ct"><span>Checkride prep</span><small>Counts toward the 3 hr of practical test prep within 2 calendar months</small></span>
+        </label>
+      </div>
+    </details>
   );
 }
 
@@ -737,7 +795,7 @@ function SyllabusGrader({ s, e, set, onGrade }: { s: Student; e: LogEntry; set: 
   const groups = [...new Set(opts.map((o) => o.kind))];
   return (
     <div className="full sylgrade">
-      <div className="kv">Syllabus lesson</div>
+      <div className="kv row" style={{ gap: 4 }}>Syllabus lesson<InfoTip label="About syllabus grading">Saves to the Syllabus tab right away. Proficient counts the lesson as done.</InfoTip></div>
       <select value={key} aria-label="Syllabus lesson" onChange={(ev) => {
         const o = opts.find((x) => x.key === ev.target.value)!;
         set({ syl: o.key, ...(e.lesson?.trim() ? {} : { lesson: o.label }) });
@@ -756,12 +814,11 @@ function SyllabusGrader({ s, e, set, onGrade }: { s: Student; e: LogEntry; set: 
           </button>
         ))}
       </div>
-      <div className="small muted">Saves to the Syllabus tab right away. Proficient counts the lesson as done.</div>
     </div>
   );
 }
 
-function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade, regsLink }: {
+function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade, onWrap }: {
   e: LogEntry;
   student: Student;
   onGrade?: Grade;
@@ -770,13 +827,13 @@ function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade
   primary: { label: string; run: () => void };
   remove: { label: string; confirm: string; run: () => void; skipConfirm?: boolean };
   note: string;
-  regsLink?: boolean; // the Reg Logger sends its picks to the new-lesson draft, so only the draft links to it
+  onWrap?: () => void; // editing a saved lesson: open its Wrap up sheet
 }) {
   const [confirming, setConfirming] = useState(false);
   const set = onChange;
   return (
     <form className="card" onSubmit={(ev) => ev.preventDefault()}>
-      <div className="row"><h3>{title}</h3><span className="spacer" /><span className="small savednote">✓ Saved</span></div>
+      <div className="row"><h3>{title}</h3><span className="spacer" /><span className="small savednote">✓ Saved</span><InfoTip label="About saving">{note}</InfoTip></div>
       <div className="fields">
         <label className="f">Type
           <select value={e.kind} onChange={(ev) => set({ kind: ev.target.value as LogEntry["kind"] })}>
@@ -789,42 +846,15 @@ function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade
           <>
             <TailPicker student={student} value={e.tail ?? ""} onChange={(tail) => set({ tail })} />
             <label className="f">Hours<input inputMode="decimal" value={e.hrs ?? ""} onChange={(ev) => set({ hrs: ev.target.value })} /></label>
-            <details className="full fold sub moretimes" open={!!(e.ldgDay || e.ldgNight || e.night || e.solo || e.xc || e.inst || e.approaches || e.prep)}>
-              <summary><span className="ft small">More fields</span><span className="small muted">{[(e.ldgDay || e.ldgNight) && "landings", e.night && "night", e.solo && "solo", e.xc && "XC", e.inst && "instrument", e.approaches && "approaches", e.prep && "checkride prep"].filter(Boolean).join(" · ") || "landings, night, solo, XC, instrument"}</span></summary>
-              <div className="fb fields">
-                <label className="f">Landings day / night
-                  <div className="row" style={{ flexWrap: "nowrap" }}>
-                    <input inputMode="numeric" aria-label="Day landings" value={e.ldgDay ?? ""} onChange={(ev) => set({ ldgDay: ev.target.value })} />
-                    <input inputMode="numeric" aria-label="Night landings" value={e.ldgNight ?? ""} onChange={(ev) => set({ ldgNight: ev.target.value })} />
-                  </div>
-                </label>
-                <label className="f">Night hrs<input inputMode="decimal" value={e.night ?? ""} onChange={(ev) => set({ night: ev.target.value })} /></label>
-                <label className="f">Solo hrs (of total)<input inputMode="decimal" value={e.solo ?? ""} onChange={(ev) => set({ solo: ev.target.value })} placeholder="0 = all dual" /></label>
-                <label className="f">Cross-country hrs<input inputMode="decimal" value={e.xc ?? ""} onChange={(ev) => set({ xc: ev.target.value })} /></label>
-                <label className="f">Instrument hrs<input inputMode="decimal" value={e.inst ?? ""} onChange={(ev) => set({ inst: ev.target.value })} placeholder="actual + hood" /></label>
-                <label className="f">Approaches<input inputMode="numeric" value={e.approaches ?? ""} onChange={(ev) => set({ approaches: ev.target.value })} /></label>
-                <label className="check full" style={{ borderBottom: 0 }}>
-                  <input type="checkbox" checked={!!e.prep} onChange={() => set({ prep: !e.prep })} />
-                  <span className="ct"><span>Checkride prep</span><small>Counts toward the 3 hr of practical test prep within 2 calendar months</small></span>
-                </label>
-              </div>
-            </details>
           </>
         )}
-        <label className="f full">Lesson<input value={e.lesson ?? ""} placeholder="e.g. Pattern & Normal Landings" onChange={(ev) => set({ lesson: ev.target.value })} /></label>
-        {onGrade && (e.kind === "ground" && guideFor(student)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground"))
-          ? <GroundChecklist s={student} e={e} set={set} onGrade={onGrade} />
-          : <SyllabusGrader s={student} e={e} set={set} onGrade={onGrade} />)}
+        {onGrade && e.kind === "ground" && guideFor(student)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground")) && (
+          <GroundChecklist s={student} e={e} set={set} onGrade={onGrade} />
+        )}
         {e.kind === "flight"
           ? <NoteSegments e={e} set={set} goal={student.goal} />
           : <label className="f full">Notes / debrief<textarea style={{ minHeight: 140 }} value={e.notes ?? ""} onChange={(ev) => set({ notes: ev.target.value, segs: undefined })} /></label>}
-        <StudentTextBox s={student} e={e} onText={(text) => set({ text })} />
-        <div className="f full">
-          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" />{regsLink && <Link className="small" to={`/regs?student=${student.id}`}>Pick from Reg Logger</Link>}</div>
-          <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
-        </div>
       </div>
-      <div className="small muted">{note}</div>
       {confirming ? (
         <div key="confirm" className="row confirmbar">
           <span className="small">{remove.confirm}</span>
@@ -836,6 +866,7 @@ function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade
         <div key="actions" className="row">
           <button type="button" className="btn danger sm" onClick={() => (remove.skipConfirm ? remove.run() : setConfirming(true))}>{remove.label}</button>
           <span className="spacer" />
+          {onWrap && <button type="button" className="btn" onClick={onWrap}>Wrap up</button>}
           <button type="button" className="btn primary" onClick={primary.run}>{primary.label}</button>
         </div>
       )}
@@ -877,7 +908,7 @@ function Syllabus({ s, update }: P) {
         ))}
       </div>
       {view === "Lessons" && <MarkLegend />}
-      {view === "Checklists" && <div className="small muted">Paperwork, endorsements and the maneuver list. Check each one off when it's done.</div>}
+      {view === "Checklists" && <div className="mlegend small"><span className="muted">Paperwork, endorsements and maneuvers</span><InfoTip label="About checklists">Check each one off when it's done. These don't get graded.</InfoTip></div>}
       {plan ? (
         <>
           {view === "Lessons" && <div className="card">
@@ -1079,7 +1110,7 @@ function MarkLegend() {
   return (
     <div className="mlegend small">
       {MARK_ORDER.map((m) => <span key={m}><span className={"mdot " + m} /> {MARK_LABEL[m]}</span>)}
-      <span className="muted">Tap the circle: blank → Introduced → Practiced → Proficient → blank. Proficient counts as done.</span>
+      <InfoTip label="How grading works">Tap a lesson's circle to cycle blank → Introduced → Practiced → Proficient → blank. Proficient counts the lesson as done.</InfoTip>
     </div>
   );
 }

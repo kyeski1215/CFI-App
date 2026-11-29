@@ -1,3 +1,4 @@
+import InfoTip from "../components/InfoTip";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Bar, useCopy } from "../components/ui";
@@ -157,9 +158,8 @@ export default function MockRide() {
         const left = qs.filter((q) => !r.grades[q[0]]).length;
         return (
           <details className="fold reask">
-            <summary><span className="ft">Re-ask from last time</span><span className="mono small muted">{left ? `${left} left` : "all re-asked"}</span></summary>
+            <summary><span className="ft">Re-ask from last time</span><InfoTip label="About re-ask">Questions graded W or U in an earlier part. Re-grade them here; the newest grade counts for the series.</InfoTip><span className="mono small muted">{left ? `${left} left` : "all re-asked"}</span></summary>
             <div className="fb">
-              <p className="muted small" style={{ marginTop: 0 }}>Graded W or U in an earlier part.</p>
               {qs.map((q) => (
                 <QuestionRow key={q[0]} q={q} grade={r.grades[q[0]]} prev={prior[q[0]]} note={r.qnotes[q[0]] ?? ""} showKey={showKeys}
                   onGrade={(g) => grade(q[0], g)}
@@ -253,7 +253,7 @@ export default function MockRide() {
         </div>
         {latest && graded > 0 && (
           <div className="row controw">
-            <span className="small muted">Didn't get through it all? The next part hides what's Satisfactory and starts with the W/U ones.</span>
+            <span className="small muted row" style={{ gap: 4 }}>Didn't get through it all?<InfoTip label="About continuing">The next part is its own log. It hides what's already Satisfactory, starts with the W/U ones, and leaves the rest in their sections.</InfoTip></span>
             <button className="btn primary" onClick={() => nav("/mocks/" + continueSeries(rides, r, todayStr()).id)}>Continue in a new session</button>
           </div>
         )}

@@ -1,4 +1,5 @@
 // Flight notes split into the parts of the flight (engine start, taxi, departure, approach 1, landing 2…).
+import InfoTip from "./InfoTip";
 // The sections are kept on the entry as `segs`, and `notes` is rebuilt from them ("Taxi: …" lines) so the
 // debrief text, the student's view and everything else that reads notes keeps working.
 import { useEffect, useRef, useState } from "react";
@@ -197,7 +198,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
 
   return (
     <div className="full segs">
-      <div className="row"><span className="kv">Notes by part of the flight</span><span className="spacer" /><span className="small muted">{filled ? `${filled} of ${segs.length} written` : "Empty ones are skipped"}</span></div>
+      <div className="row"><span className="kv">Notes by part of the flight</span><span className="spacer" />{filled > 0 && <span className="small muted">{filled} of {segs.length} written</span>}<InfoTip label="About flight notes">Write and rate each part of the flight. Drag the ⠿ grip to reorder, swipe a section left to remove it. Empty sections are left out of the debrief.</InfoTip></div>
       {segs.map((g, i) => (
         <SwipeRow key={g.id} label="Remove" onDelete={() => drop(g.id)}
           className={"segswipe" + (drag?.id === g.id ? " lifted" : "") + (drag && drag.id !== g.id ? " shifting" : "")}

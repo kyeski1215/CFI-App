@@ -1,4 +1,5 @@
 // Edit the wording of one lesson or ground module in your syllabus. Saved as your edit on top of the
+import InfoTip from "./InfoTip";
 // original, so "Reset" always gets the original back.
 import { useState } from "react";
 import { pplDetail, pplOriginal, savePplEdit, type PlanEdit } from "../lib/ppl";
@@ -50,7 +51,7 @@ export default function PlanEditor({ id, onClose }: { id: string; onClose: () =>
 
   return (
     <Modal title={`Edit ${d.kind === "ground" ? d.code + " " : ""}${orig.name}`} onClose={onClose}>
-      <div className="small muted">Changes apply to every student on this syllabus, and students see the new wording after your next sync.</div>
+      <div className="small muted row" style={{ gap: 4 }}>Edits apply to every student<InfoTip label="About syllabus edits">Changes apply to every student on this syllabus, and students see the new wording after your next sync.</InfoTip></div>
       <div className="fields">
         {fields.map((f) => (
           <label key={f.k} className="f full">{f.label}{f.hint && <span className="muted" style={{ fontWeight: 400 }}> · {f.hint}</span>}

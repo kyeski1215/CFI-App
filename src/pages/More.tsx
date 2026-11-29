@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Chevron, Icon } from "../components/ui";
 
 export const MORE_LINKS = [
+  { to: "/regs", label: "Reg Logger", desc: "Pick regs and endorsements for a logbook entry", icon: Icon.regs },
   { to: "/me", label: "My training", desc: "What a student sees when they sign in", icon: Icon.roster },
   { to: "/settings", label: "Settings", desc: "Sign-in, sync, backup and import", icon: Icon.settings },
 ];
