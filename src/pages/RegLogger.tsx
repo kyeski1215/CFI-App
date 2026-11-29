@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useCopy } from "../components/ui";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { BackLink, useCopy } from "../components/ui";
 import { REG_TABS, formatRegs, goalToRegTab, regKey, type Cls, type RegItem } from "../lib/regs";
 import { useCollection } from "../lib/store";
 import type { Student } from "../lib/types";
@@ -21,6 +21,11 @@ export default function RegLogger() {
   const students = useCollection<Student>("students");
   const prefs = loadPrefs();
   const [studentId, setStudentId] = useState(params.get("student") ?? "");
+  // Opened from a student's page: a back button returns there.
+  const loc = useLocation();
+  const fromStudent = params.get("student");
+  const back = (loc.state as { from?: string } | null)?.from ?? (fromStudent ? `/students/${fromStudent}` : null);
+  const backName = students.find((s) => s.id === fromStudent)?.name.split(" ")[0];
   const student = students.find((s) => s.id === studentId);
   const [tab, setTab] = useState(student ? goalToRegTab(student.goal) : REG_TABS[prefs.tab ?? ""] ? prefs.tab! : "PPL");
   const [cls, setCls] = useState<Cls>(student?.goal === "Multi-Engine" ? "ME" : (prefs.cls ?? "SE"));
@@ -47,6 +52,7 @@ export default function RegLogger() {
 
   return (
     <div className="page" style={{ paddingBottom: sel.size ? 300 : 24 }}>
+      {back && <BackLink to={back} label={backName ?? "Back"} />}
       <header className="page-head">
         <div>
           <h1>Logbook Reg Logger</h1>

@@ -1,7 +1,7 @@
 import InfoTip from "../components/InfoTip";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { Bar, useCopy } from "../components/ui";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { BackLink, Bar, useCopy } from "../components/ui";
 import { BANKS, GRADE_LABEL, KINDS, RESULTS, useFullBank, type Question } from "../lib/banks";
 import { fmtDate, put, remove, todayStr, useCollection, useRecord } from "../lib/store";
 import { continueSeries, partOf, priorGrades, seriesGrades, seriesParts, type PriorGrade } from "../lib/mockSeries";
@@ -17,6 +17,7 @@ export default function MockRide() {
   const students = useCollection<Student>("students");
   const rides = useCollection<Ride>("rides");
   const nav = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from; // opened from a student's page
   const [showDone, setShowDone] = useState(false);
   const copy = useCopy();
   const [focus, setFocus] = useState<string>("");
@@ -92,7 +93,7 @@ export default function MockRide() {
     <div className="page">
       <header className="page-head">
         <div>
-          <Link to="/mocks" className="small">← Mock checkrides</Link>
+          {from ? <BackLink to={from} label={(student?.name ?? r.student ?? "Student").split(" ")[0]} /> : <BackLink to="/mocks" label="Checkrides" />}
           <h1 style={{ marginTop: 6 }}>{bank.name}</h1>
           <div className="muted small">
             {student ? <Link to={"/students/" + student.id}>{student.name}</Link> : r.student ? r.student + " (not on roster)" : "No student"} · {fmtDate(r.date)}
@@ -254,7 +255,7 @@ export default function MockRide() {
         {latest && graded > 0 && (
           <div className="row controw">
             <span className="small muted row" style={{ gap: 4 }}>Didn't get through it all?<InfoTip label="About continuing">The next part is its own log. It hides what's already Satisfactory, starts with the W/U ones, and leaves the rest in their sections.</InfoTip></span>
-            <button className="btn primary" onClick={() => nav("/mocks/" + continueSeries(rides, r, todayStr()).id)}>Continue in a new session</button>
+            <button className="btn primary" onClick={() => nav("/mocks/" + continueSeries(rides, r, todayStr()).id, { state: from ? { from } : undefined })}>Continue in a new session</button>
           </div>
         )}
       </section>

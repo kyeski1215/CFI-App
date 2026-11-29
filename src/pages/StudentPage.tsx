@@ -84,7 +84,7 @@ export default function StudentPage() {
           if (!s.logDraft) update({ logDraft: blankEntry() });
           setTab("Log");
         }}>{s.logDraft ? "Finish draft" : "Log lesson"}</button>
-        <Link className="btn" to={`/regs?student=${s.id}`}>Regs</Link>
+        <Link className="btn" to={`/regs?student=${s.id}`} state={{ from: `/students/${s.id}` }}>Regs</Link>
         <button
           className="btn"
           onClick={() => {
@@ -102,7 +102,7 @@ export default function StudentPage() {
               qnotes: {},
               sections: {},
             });
-            nav("/mocks/" + r.id);
+            nav("/mocks/" + r.id, { state: { from: `/students/${s.id}` } });
           }}
         >
           Mock
@@ -336,7 +336,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
             <div><dt>Phone</dt><dd>{s.contact ? <a href={"tel:" + s.contact}>{s.contact}</a> : "—"}</dd></div>
             <div><dt>Email</dt><dd className="wrap">{s.email || "—"}</dd></div>
             {s.coInstructors && <div><dt>Other instructors</dt><dd>{s.coInstructors}</dd></div>}
-            {lastMock && <div><dt>Last mock</dt><dd><Link to={"/mocks/" + lastMock.id}>{fmtDate(lastMock.date)} · {BANKS[lastMock.bank]?.short ?? lastMock.bank}{lastMock.result ? " · " + lastMock.result : ""}</Link></dd></div>}
+            {lastMock && <div><dt>Last mock</dt><dd><Link to={"/mocks/" + lastMock.id} state={{ from: `/students/${s.id}` }}>{fmtDate(lastMock.date)} · {BANKS[lastMock.bank]?.short ?? lastMock.bank}{lastMock.result ? " · " + lastMock.result : ""}</Link></dd></div>}
           </dl>
           {s.notes && <p className="small" style={{ margin: 0 }}>{s.notes}</p>}
           {(s.strengths || s.weaknesses) && (
@@ -710,7 +710,7 @@ function WrapUp({ s, id, update, onClose }: { s: Student; id: string; update: (p
         {!groundChecklist && <SyllabusGrader s={s} e={e} set={set} onGrade={onGrade} />}
         {e.kind === "flight" && <MoreFields e={e} set={set} />}
         <div className="f full">
-          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${e.id}`}>Pick from Reg Logger</Link></div>
+          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${e.id}`} state={{ from: `/students/${s.id}?tab=Log` }}>Pick from Reg Logger</Link></div>
           <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
         </div>
         <StudentTextBox s={s} e={e} onText={(text) => set({ text })} />
@@ -1257,7 +1257,7 @@ function StudentMocks({ s }: { s: Student }) {
         const c = { S: 0, W: 0, U: 0 };
         Object.values(r.grades).forEach((g) => c[g]++);
         return (
-          <Link key={r.id} className="lrow" to={"/mocks/" + r.id}>
+          <Link key={r.id} className="lrow" to={"/mocks/" + r.id} state={{ from: `/students/${s.id}?tab=Mocks` }}>
             <div className="who">
               <div className="name">{BANKS[r.bank]?.short ?? r.bank} {r.kind.toLowerCase()}{r.series ? ` · Part ${r.part ?? 1}` : ""}</div>
               <div className="sub">{fmtDate(r.date)}{r.examiner ? " · " + r.examiner + " style" : ""}</div>
