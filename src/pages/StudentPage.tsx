@@ -1242,7 +1242,7 @@ function StudentMocks({ s }: { s: Student }) {
         return (
           <Link key={r.id} className="lrow" to={"/mocks/" + r.id}>
             <div className="who">
-              <div className="name">{BANKS[r.bank]?.short ?? r.bank} {r.kind.toLowerCase()}</div>
+              <div className="name">{BANKS[r.bank]?.short ?? r.bank} {r.kind.toLowerCase()}{r.series ? ` · Part ${r.part ?? 1}` : ""}</div>
               <div className="sub">{fmtDate(r.date)}{r.examiner ? " · " + r.examiner + " style" : ""}</div>
             </div>
             <div className="row"><span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span></div>

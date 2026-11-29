@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Bar, useCopy } from "../components/ui";
 import { BANKS, GRADE_LABEL, KINDS, RESULTS, useFullBank, type Question } from "../lib/banks";
-import { fmtDate, put, remove, useCollection, useRecord } from "../lib/store";
-import { mockText } from "../lib/mockText";
+import { fmtDate, put, remove, todayStr, useCollection, useRecord } from "../lib/store";
+import { continueSeries, partOf, priorGrades, seriesGrades, seriesParts, type PriorGrade } from "../lib/mockSeries";
+import { mockText, type SeriesInfo } from "../lib/mockText";
 import { firstName, smsHref, type TextMode } from "../lib/studentText";
 import type { Grade, Ride, Student } from "../lib/types";
 
@@ -13,7 +14,9 @@ export default function MockRide() {
   const { id } = useParams();
   const r = useRecord<Ride>("rides", id);
   const students = useCollection<Student>("students");
+  const rides = useCollection<Ride>("rides");
   const nav = useNavigate();
+  const [showDone, setShowDone] = useState(false);
   const copy = useCopy();
   const [focus, setFocus] = useState<string>("");
   const [showKeys, setShowKeys] = useState(false);
@@ -35,6 +38,17 @@ export default function MockRide() {
     return <div className="page"><div className="empty">Loading {meta.name} questions…</div></div>;
   }
   const examinerFocus = focus || r.examiner || "";
+  // A later part of a series: what earlier parts already covered.
+  const parts = seriesParts(rides, r);
+  const part = partOf(r);
+  const isLater = part > 1;
+  const prior = isLater ? priorGrades(rides, r) : {};
+  const latest = parts[parts.length - 1]?.id === r.id;
+  const nextPart = parts.find((p) => partOf(p) === part + 1);
+  const prevPart = parts.find((p) => partOf(p) === part - 1);
+  const combined = seriesGrades(rides, r);
+  const doneBefore = (qid: string) => prior[qid]?.g === "S" && !r.grades[qid]; // Satisfactory earlier: hidden unless asked
+  const reask = (qid: string) => prior[qid] && prior[qid].g !== "S";
   const update = (p: Partial<Ride>) => put("rides", { ...r, ...p });
   const grade = (qid: string, g: Grade) => {
     const grades = { ...r.grades };
@@ -48,13 +62,15 @@ export default function MockRide() {
 
   const visible = (q: Question) => {
     if (examinerFocus && !q[4]?.[examinerFocus]) return false;
+    if (isLater && reask(q[0])) return false; // shown up top instead
+    if (isLater && doneBefore(q[0]) && !showDone) return false;
     if (only === "open" && r.grades[q[0]]) return false;
     if (only === "weak" && !["W", "U"].includes(r.grades[q[0]])) return false;
     return true;
   };
 
   const debrief = () => {
-    let out = `${bank.short} mock ${r.kind.toLowerCase()} debrief: ${student?.name ?? r.student ?? "Student"} (${fmtDate(r.date)})\n`;
+    let out = `${bank.short} mock ${r.kind.toLowerCase()} debrief${isLater || nextPart ? ` (part ${part})` : ""}: ${student?.name ?? r.student ?? "Student"} (${fmtDate(r.date)})\n`;
     if (r.examiner) out += `Run in the style of: ${r.examiner}\n`;
     out += `S ${counts.S} · W ${counts.W} · U ${counts.U}${r.result ? " · " + r.result : ""}\n`;
     for (const s of bank.sections) {
@@ -118,6 +134,42 @@ export default function MockRide() {
         </div>
       </details>
 
+      {(isLater || nextPart) && (() => {
+        const covered = Object.keys(combined).length;
+        const sat = Object.values(combined).filter((g) => g === "S").length;
+        return (
+          <section className="card seriescard">
+            <div className="row">
+              <b>Part {part}</b>
+              <span className="small muted">{prevPart ? <>continues <Link to={"/mocks/" + prevPart.id}>Part {part - 1}</Link> from {fmtDate(prevPart.date)}</> : "first session"}</span>
+              <span className="spacer" />
+              {nextPart && <Link className="small" to={"/mocks/" + nextPart.id}>Part {part + 1} →</Link>}
+            </div>
+            <Bar value={covered} total={total} />
+            <div className="small muted">Across the series: {covered} of {total} questions asked · {sat} Satisfactory · {total - covered} not covered yet</div>
+          </section>
+        );
+      })()}
+
+      {isLater && (() => {
+        const qs = bank.sections.flatMap((sec) => sec.qs.filter((q) => reask(q[0]) && (!examinerFocus || q[4]?.[examinerFocus])));
+        if (!qs.length) return null;
+        const left = qs.filter((q) => !r.grades[q[0]]).length;
+        return (
+          <details className="fold reask" open>
+            <summary><span className="ft">Re-ask from last time</span><span className="mono small muted">{left ? `${left} left` : "all re-asked"}</span></summary>
+            <div className="fb">
+              <p className="muted small" style={{ marginTop: 0 }}>Graded W or U in an earlier part.</p>
+              {qs.map((q) => (
+                <QuestionRow key={q[0]} q={q} grade={r.grades[q[0]]} prev={prior[q[0]]} note={r.qnotes[q[0]] ?? ""} showKey={showKeys}
+                  onGrade={(g) => grade(q[0], g)}
+                  onNote={(txt) => { const qnotes = { ...r.qnotes }; if (txt) qnotes[q[0]] = txt; else delete qnotes[q[0]]; update({ qnotes }); }} />
+              ))}
+            </div>
+          </details>
+        );
+      })()}
+
       <div className="row" style={{ position: "sticky", top: 0, zIndex: 5, background: "var(--bg)", padding: "8px 0" }}>
         <div className="chips">
           {(["all", "open", "weak"] as const).map((o) => (
@@ -132,6 +184,7 @@ export default function MockRide() {
             </select>
           )}
           <button className="chip" aria-pressed={showKeys} onClick={() => setShowKeys(!showKeys)}>Answer keys</button>
+          {isLater && <button className="chip" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>Show earlier S</button>}
         </div>
         <span className="spacer" />
         <span className="small mono">{graded}/{total}</span>
@@ -140,8 +193,9 @@ export default function MockRide() {
 
       {bank.sections.map((sec) => {
         const qs = sec.qs.filter(visible);
-        if (!qs.length) return null;
-        const n = sec.qs.filter((q) => r.grades[q[0]]).length;
+        const hidden = isLater && !showDone ? sec.qs.filter((q) => doneBefore(q[0])).length : 0;
+        if (!qs.length) return hidden && only === "all" && !examinerFocus ? <div key={sec.id} className="small muted secdone">✓ {sec.t}: all {hidden} Satisfactory in earlier parts</div> : null;
+        const n = sec.qs.filter((q) => (isLater ? combined[q[0]] : r.grades[q[0]])).length;
         return (
           <details key={sec.id} className="fold" open>
             <summary>
@@ -150,8 +204,9 @@ export default function MockRide() {
             </summary>
             <div className="fb">
               {sec.intro && <p className="muted small" style={{ marginTop: 0 }}>{sec.intro}</p>}
+              {hidden > 0 && <p className="small muted" style={{ marginTop: 0 }}>{hidden} Satisfactory in an earlier part, hidden.</p>}
               {qs.map((q) => (
-                <QuestionRow key={q[0]} q={q} grade={r.grades[q[0]]} note={r.qnotes[q[0]] ?? ""} showKey={showKeys}
+                <QuestionRow key={q[0]} q={q} grade={r.grades[q[0]]} prev={prior[q[0]]} note={r.qnotes[q[0]] ?? ""} showKey={showKeys}
                   onGrade={(g) => grade(q[0], g)}
                   onNote={(t) => {
                     const qnotes = { ...r.qnotes };
@@ -196,15 +251,22 @@ export default function MockRide() {
           <span className="spacer" />
           <button className="btn" onClick={() => copy(debrief(), "Grading sheet copied")}>Copy grading sheet</button>
         </div>
+        {latest && graded > 0 && (
+          <div className="row controw">
+            <span className="small muted">Didn't get through it all? The next part hides what's Satisfactory and starts with the W/U ones.</span>
+            <button className="btn primary" onClick={() => nav("/mocks/" + continueSeries(rides, r, todayStr()).id)}>Continue in a new session</button>
+          </div>
+        )}
       </section>
 
-      <MockTextCard r={r} bank={bank} student={student} update={update} />
+      <MockTextCard r={r} bank={bank} student={student} update={update}
+        series={isLater ? { part, prevDate: prevPart?.date ?? "", reasked: Object.keys(prior).filter((q) => reask(q) && r.grades[q]).length, left: total - Object.keys(combined).length } : undefined} />
     </div>
   );
 }
 
-function QuestionRow({ q, grade, note, showKey, onGrade, onNote }: {
-  q: Question; grade?: Grade; note: string; showKey: boolean; onGrade: (g: Grade) => void; onNote: (t: string) => void;
+function QuestionRow({ q, grade, prev, note, showKey, onGrade, onNote }: {
+  q: Question; grade?: Grade; prev?: PriorGrade; note: string; showKey: boolean; onGrade: (g: Grade) => void; onNote: (t: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -218,6 +280,11 @@ function QuestionRow({ q, grade, note, showKey, onGrade, onNote }: {
             {name}{lvl === 2 ? " ★" : ""}
           </span>
         ))}
+        {prev && (
+          <span className={"prevg " + (grade ?? prev.g)} title={`Part ${prev.part}, ${fmtDate(prev.date)}`}>
+            {grade && grade !== prev.g ? `${prev.g} → ${grade}` : `${prev.g} · Part ${prev.part}`}
+          </span>
+        )}
       </div>
       <div className="g" role="group" aria-label="Grade">
         {GRADES.map((g) => (
@@ -239,7 +306,7 @@ function QuestionRow({ q, grade, note, showKey, onGrade, onNote }: {
 }
 
 /** The debrief text for the student, built from the grades, your notes and the result. */
-function MockTextCard({ r, bank, student, update }: { r: Ride; bank: NonNullable<ReturnType<typeof useFullBank>>; student?: Student; update: (p: Partial<Ride>) => void }) {
+function MockTextCard({ r, bank, student, update, series }: { r: Ride; bank: NonNullable<ReturnType<typeof useFullBank>>; student?: Student; update: (p: Partial<Ride>) => void; series?: SeriesInfo }) {
   const copy = useCopy();
   const read = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
   const [mode, setMode] = useState<TextMode>(() => (read("cfi.v1.mocktextmode", "full") === "short" ? "short" : "full"));
@@ -247,7 +314,7 @@ function MockTextCard({ r, bank, student, update }: { r: Ride; bank: NonNullable
   const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
   const name = firstName(student?.name ?? r.student ?? "");
   const graded = Object.keys(r.grades).length > 0 || !!r.overall?.trim() || !!r.result;
-  const make = () => update({ text: mockText(r, bank, student, { mode, answers }) });
+  const make = () => update({ text: mockText(r, bank, student, { mode, answers, series }) });
   return (
     <section className="card txtbox">
       <div className="row">

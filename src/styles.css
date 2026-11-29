@@ -886,3 +886,14 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .gadd { align-self: stretch; }
 .gfold { flex-direction: row; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; }
 .gfold .tick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Mock orals over several sessions */
+.seriescard { gap: 6px; }
+.prevg { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--fill); color: var(--muted); vertical-align: 1px; }
+.prevg.S { color: var(--good); }
+.prevg.W { color: var(--warn, #b7791f); }
+.prevg.U { color: var(--bad); }
+.reask > summary .ft::before { content: "↻ "; }
+.secdone { padding: 6px 2px; }
+.controw { flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.controw .small { flex: 1 1 200px; }

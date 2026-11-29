@@ -1,5 +1,6 @@
 // Free, on-device strengths / needs-work, built from (1) the ✓/✗ skill ratings on logged lessons
 // and (2) the student's most recent mock checkride grades. No network, no AI.
+import { seriesGrades } from "./mockSeries";
 import { BANKS } from "./banks";
 import type { LogEntry, Ride, Student } from "./types";
 
@@ -57,12 +58,14 @@ export function mockSummary(rides: Ride[], studentId: string) {
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   const bank = ride ? BANKS[ride.bank] : undefined;
   if (!ride || !bank) return null;
+  // For a mock done in parts, the newest grade for each question across the series.
+  const grades = seriesGrades(rides, ride);
   const weak: { topic: string; w: number; u: number }[] = [];
   const solid: { topic: string; s: number }[] = [];
   for (const sec of bank.sections) {
     let s = 0, w = 0, u = 0;
     for (const qid of sec.qids) {
-      const g = ride.grades[qid];
+      const g = grades[qid];
       if (g === "S") s++;
       else if (g === "W") w++;
       else if (g === "U") u++;

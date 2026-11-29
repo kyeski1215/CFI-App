@@ -12,11 +12,21 @@ const RESULT_LINE: Record<string, string> = {
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]);
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
 
-export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mode: TextMode; answers: boolean }) {
+/** For Part 2 and on of a mock done over several sessions. */
+export interface SeriesInfo { part: number; prevDate: string; reasked: number; left: number }
+
+export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mode: TextMode; answers: boolean; series?: SeriesInfo }) {
   const first = firstName(s?.name ?? r.student ?? "");
   const kind = r.kind === "Oral" ? "mock oral" : r.kind === "Flight" ? "mock checkride flight" : "mock checkride";
   const when = r.date === todayStr() ? "today" : "on " + fmtDate(r.date);
   const parts = [`Hey ${first}, here's the debrief from your ${bank.short} ${kind} ${when}${r.examiner ? ` (run like ${r.examiner})` : ""}.`];
+
+  if (opts.series) {
+    const sr = opts.series;
+    const bits = [`This picked up where we left off${sr.prevDate ? ` on ${fmtDate(sr.prevDate)}` : ""}`];
+    if (sr.reasked) bits.push(`we re-asked ${sr.reasked} from last time`);
+    parts.push(bits.join(": ") + ". " + (sr.left ? `${sr.left} question${sr.left === 1 ? "" : "s"} left to cover next time.` : "That covers the whole oral."));
+  }
 
   const all = bank.sections.flatMap((sec) => sec.qs.map((q) => ({ sec, q, g: r.grades[q[0]] })));
   const S = all.filter((x) => x.g === "S").length, W = all.filter((x) => x.g === "W").length, U = all.filter((x) => x.g === "U").length;

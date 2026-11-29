@@ -108,7 +108,7 @@ function MockList({ tabs }: { tabs: React.ReactNode }) {
             <Link key={r.id} to={"/mocks/" + r.id} className="lrow">
               <div className="who">
                 <div className="name">{nameOf(r) || "No student"}</div>
-                <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind} · {fmtDate(r.date)}{r.examiner ? ` · ${r.examiner} style` : ""}</div>
+                <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind}{r.series ? ` · Part ${r.part ?? 1}` : ""} · {fmtDate(r.date)}{r.examiner ? ` · ${r.examiner} style` : ""}</div>
               </div>
               <div className="row">
                 <span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span>

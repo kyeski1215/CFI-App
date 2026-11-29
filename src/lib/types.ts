@@ -101,6 +101,8 @@ export interface Ride extends BaseRec {
   result?: string;
   overall?: string;
   text?: string; // the debrief text for the student
+  series?: string; // id of Part 1 when a mock oral is split over several sessions
+  part?: number; // 1, 2, 3… within the series
 }
 
 export interface Resource extends BaseRec {
