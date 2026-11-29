@@ -1067,3 +1067,5 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .creview .ctopic-t { display: flex; flex-direction: column; gap: 1px; color: var(--ink) !important; }
 .creview .ctopic-t small { font-size: 12px; color: var(--muted); }
 .creview .cvid { margin-left: 0; }
+.vdisclaim { margin-top: 8px; padding: 12px 4px 0; border-top: .5px solid var(--line); line-height: 1.45; }
+.vdisclaim p { margin: 0 0 6px; }

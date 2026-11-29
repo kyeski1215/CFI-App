@@ -144,6 +144,7 @@ function Library({ items, title, editable, note, tabs }: { items: Item[]; title:
         </section>
       ))}
 
+      {items.length > 0 && <VideoDisclaimer />}
       {editing && (
         <EditItem item={editing === "new" ? null : editing} defaultRating={rating} topics={topics} onClose={() => setEditing(null)} />
       )}
@@ -333,6 +334,7 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
           </details>
         );
       })}
+      <VideoDisclaimer />
       {adding && <SlotVideo topic={adding.topic} section={adding.section} rating={rating} item={adding.item} onClose={() => setAdding(null)} />}
     </div>
   );
@@ -384,5 +386,15 @@ function SlotVideo({ topic, section, rating, item, onClose }: { topic: OutlineTo
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Shown under the course and the video list: whose videos these are, and that they don't replace instruction. */
+function VideoDisclaimer() {
+  return (
+    <footer className="vdisclaim small muted">
+      <p>Videos open on YouTube and belong to their creators. This app and your instructor aren't affiliated with or endorsed by them.</p>
+      <p>These videos are study material only. They don't replace ground or flight instruction from your instructor, the FAA handbooks, or the regulations, and watching them isn't logged training. If a video disagrees with the FAR/AIM or your instructor, go with the FAR/AIM and your instructor.</p>
+    </footer>
   );
 }
