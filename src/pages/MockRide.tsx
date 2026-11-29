@@ -8,6 +8,8 @@ import { continueSeries, partOf, priorGrades, seriesGrades, seriesParts, type Pr
 import { mockText, type SeriesInfo } from "../lib/mockText";
 import { firstName, smsHref, type TextMode } from "../lib/studentText";
 import type { Grade, Ride, Student } from "../lib/types";
+import { examinerCode, examinerName, exText } from "../lib/examiners";
+import { useProfile } from "../lib/profile";
 
 const GRADES: Grade[] = ["S", "W", "U"];
 
@@ -18,6 +20,7 @@ export default function MockRide() {
   const rides = useCollection<Ride>("rides");
   const nav = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from; // opened from a student's page
+  useProfile(); // re-render when your private examiner key changes
   const [showDone, setShowDone] = useState(false);
   const copy = useCopy();
   const [focus, setFocus] = useState<string>("");
@@ -39,7 +42,7 @@ export default function MockRide() {
   if (!bank) {
     return <div className="page"><div className="empty">Loading {meta.name} questions…</div></div>;
   }
-  const examinerFocus = focus || r.examiner || "";
+  const examinerFocus = focus || examinerCode(r.examiner);
   // A later part of a series: what earlier parts already covered.
   const parts = seriesParts(rides, r);
   const part = partOf(r);
@@ -73,7 +76,7 @@ export default function MockRide() {
 
   const debrief = () => {
     let out = `${bank.short} mock ${r.kind.toLowerCase()} debrief${isLater || nextPart ? ` (part ${part})` : ""}: ${student?.name ?? r.student ?? "Student"} (${fmtDate(r.date)})\n`;
-    if (r.examiner) out += `Run in the style of: ${r.examiner}\n`;
+    if (r.examiner) out += `Run in the style of: ${examinerName(examinerCode(r.examiner))}\n`;
     out += `S ${counts.S} · W ${counts.W} · U ${counts.U}${r.result ? " · " + r.result : ""}\n`;
     for (const s of bank.sections) {
       const items = s.qs.filter((q) => ["W", "U"].includes(r.grades[q[0]]) || r.qnotes[q[0]]);
@@ -82,7 +85,7 @@ export default function MockRide() {
       out += `\n${s.t}\n`;
       if (sn) out += `  Note: ${sn}\n`;
       for (const q of items) {
-        out += `  [${r.grades[q[0]] ?? "–"}] ${q[1]}${r.qnotes[q[0]] ? " — " + r.qnotes[q[0]] : ""}\n      Review: ${q[3]}\n`;
+        out += `  [${r.grades[q[0]] ?? "–"}] ${exText(q[1])}${r.qnotes[q[0]] ? " — " + r.qnotes[q[0]] : ""}\n      Review: ${exText(q[3])}\n`;
       }
     }
     if (r.overall) out += `\nOverall: ${r.overall}\n`;
@@ -103,7 +106,7 @@ export default function MockRide() {
       </header>
 
       <details className="fold">
-        <summary><span className="ft">Checkride details</span><span className="small muted">{r.kind}{r.examiner ? ` · ${r.examiner} style` : ""}</span></summary>
+        <summary><span className="ft">Checkride details</span><span className="small muted">{r.kind}{r.examiner ? ` · ${examinerName(examinerCode(r.examiner))} style` : ""}</span></summary>
         <div className="fb fields">
           <label className="f">Student
             <select value={r.studentId ?? "__other"} onChange={(e) => {
@@ -126,9 +129,9 @@ export default function MockRide() {
             <select value={r.kind} onChange={(e) => update({ kind: e.target.value })}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
           </label>
           <label className="f">Run it like
-            <select value={r.examiner ?? ""} onChange={(e) => update({ examiner: e.target.value })}>
+            <select value={examinerCode(r.examiner)} onChange={(e) => update({ examiner: e.target.value })}>
               <option value="">Any examiner</option>
-              {bank.examiners.map((x) => <option key={x}>{x}</option>)}
+              {bank.examiners.map((x) => <option key={x} value={x}>{examinerName(x)}</option>)}
             </select>
           </label>
           <label className="f">Aircraft<input value={r.aircraft ?? ""} onChange={(e) => update({ aircraft: e.target.value })} /></label>
@@ -180,8 +183,8 @@ export default function MockRide() {
           ))}
           {bank.examiners.length > 0 && (
             <select value={focus} onChange={(e) => setFocus(e.target.value)} style={{ width: "auto", padding: "4px 8px", fontSize: 13 }} aria-label="Examiner focus">
-              <option value="">{r.examiner ? `${r.examiner}'s gouge` : "Every question"}</option>
-              {bank.examiners.filter((x) => x !== r.examiner).map((x) => <option key={x} value={x}>{x}'s gouge</option>)}
+              <option value="">{r.examiner ? `${examinerName(examinerCode(r.examiner))}'s gouge` : "Every question"}</option>
+              {bank.examiners.filter((x) => x !== examinerCode(r.examiner)).map((x) => <option key={x} value={x}>{examinerName(x)}'s gouge</option>)}
             </select>
           )}
           <button className="chip" aria-pressed={showKeys} onClick={() => setShowKeys(!showKeys)}>Answer keys</button>
@@ -204,7 +207,7 @@ export default function MockRide() {
               <span className="mono small muted">{n}/{sec.qs.length}</span>
             </summary>
             <div className="fb">
-              {sec.intro && <p className="muted small" style={{ marginTop: 0 }}>{sec.intro}</p>}
+              {sec.intro && <p className="muted small" style={{ marginTop: 0 }}>{exText(sec.intro)}</p>}
               {hidden > 0 && <p className="small muted" style={{ marginTop: 0 }}>{hidden} Satisfactory in an earlier part, hidden.</p>}
               {qs.map((q) => (
                 <QuestionRow key={q[0]} q={q} grade={r.grades[q[0]]} prev={prior[q[0]]} note={r.qnotes[q[0]] ?? ""} showKey={showKeys}
@@ -275,10 +278,10 @@ function QuestionRow({ q, grade, prev, note, showKey, onGrade, onNote }: {
   return (
     <div className="q">
       <div className="qt">
-        {q[1]}
+        {exText(q[1])}
         {ex.map(([name, lvl]) => (
-          <span key={name} className={"ex" + (lvl === 2 ? " hot" : "")} title={lvl === 2 ? `${name} spends real time here` : `On ${name}'s gouge`}>
-            {name}{lvl === 2 ? " ★" : ""}
+          <span key={name} className={"ex" + (lvl === 2 ? " hot" : "")} title={lvl === 2 ? `${examinerName(name)} spends real time here` : `On ${examinerName(name)}'s gouge`}>
+            {examinerName(name)}{lvl === 2 ? " ★" : ""}
           </span>
         ))}
         {prev && (
@@ -293,7 +296,7 @@ function QuestionRow({ q, grade, prev, note, showKey, onGrade, onNote }: {
         ))}
       </div>
       {(showKey || open) && (
-        <div className="key">{q[2]}<span className="ref">{q[3]}</span></div>
+        <div className="key">{exText(q[2])}<span className="ref">{exText(q[3])}</span></div>
       )}
       <div className="qx">
         {!showKey && <button className="linkbtn" onClick={() => setOpen(!open)}>{open ? "Hide answer" : "Answer"}</button>}

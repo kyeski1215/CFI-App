@@ -3,6 +3,7 @@ import type { Bank } from "./banks";
 import { firstName, noteSentences, type TextMode } from "./studentText";
 import { fmtDate, todayStr } from "./store";
 import type { Ride, Student } from "./types";
+import { examinerCode, examinerName, exText } from "./examiners";
 
 const RESULT_LINE: Record<string, string> = {
   "Ready for checkride": "Bottom line: you're ready for the real one. Let's get it booked.",
@@ -19,7 +20,7 @@ export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mo
   const first = firstName(s?.name ?? r.student ?? "");
   const kind = r.kind === "Oral" ? "mock oral" : r.kind === "Flight" ? "mock checkride flight" : "mock checkride";
   const when = r.date === todayStr() ? "today" : "on " + fmtDate(r.date);
-  const parts = [`Hey ${first}, here's the debrief from your ${bank.short} ${kind} ${when}${r.examiner ? ` (run like ${r.examiner})` : ""}.`];
+  const parts = [`Hey ${first}, here's the debrief from your ${bank.short} ${kind} ${when}${r.examiner ? ` (run like ${examinerName(examinerCode(r.examiner))})` : ""}.`];
 
   if (opts.series) {
     const sr = opts.series;
@@ -47,10 +48,10 @@ export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mo
   } else if (weak.length) {
     const line = (x: (typeof weak)[number]) => {
       const note = (r.qnotes[x.q[0]] ?? "").trim();
-      const bits = [`- ${x.q[1].replace(/\s+([?.!,])/g, "$1")}`];
+      const bits = [`- ${exText(x.q[1]).replace(/\s+([?.!,])/g, "$1")}`];
       if (note) bits.push(`  (${noteSentences(note).join(" ")})`);
-      if (opts.answers && x.q[2]) bits.push(`  Answer: ${clip(x.q[2], 320)}`);
-      if (x.q[3]) bits.push(`  Study: ${x.q[3]}`);
+      if (opts.answers && x.q[2]) bits.push(`  Answer: ${clip(exText(x.q[2]), 320)}`);
+      if (x.q[3]) bits.push(`  Study: ${exText(x.q[3])}`);
       return bits.join("\n");
     };
     const us = weak.filter((x) => x.g === "U"), ws = weak.filter((x) => x.g === "W");
@@ -58,7 +59,7 @@ export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mo
     if (us.length) parts.push("Know these cold:\n" + us.slice(0, MAX).map(line).join("\n"));
     const room = Math.max(0, MAX - us.length);
     if (ws.length) parts.push("Brush up on:\n" + ws.slice(0, Math.max(room, 4)).map(line).join("\n") + (ws.length > Math.max(room, 4) ? `\n- …and ${ws.length - Math.max(room, 4)} more we'll go over together.` : ""));
-    const refs = [...new Set(weak.flatMap((x) => (x.q[3] ?? "").split(/;|,|\band\b/).map((t) => t.trim())).filter(Boolean))].slice(0, 6);
+    const refs = [...new Set(weak.flatMap((x) => exText(x.q[3]).split(/;|,|\band\b/).map((t) => t.trim())).filter(Boolean))].slice(0, 6);
     if (weak.length >= 3 && refs.length > 1) parts.push(`Read before next time: ${list(refs)}.`);
   }
 

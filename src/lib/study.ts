@@ -6,6 +6,7 @@ import type { StudentCard } from "./card";
 import type { Activity, CardProgress } from "./activity";
 import { MODULE_RE, syllabusGround } from "./ppl";
 import { todayStr } from "./store";
+import { exText } from "./examiners";
 
 export interface Flash { id: string; q: string; a?: string; ref?: string }
 export interface Deck { id: string; title: string; short?: string; group: "syllabus" | "oral"; code?: string; cards: Flash[] }
@@ -30,7 +31,7 @@ export function bankDecks(bankId: string, bank: Bank | undefined): Deck[] {
     title: s.t,
     short: s.short,
     group: "oral" as const,
-    cards: s.qs.map(([id, q, a, ref]) => ({ id: "bank:" + id, q, a, ref })),
+    cards: s.qs.map(([id, q, a, ref]) => ({ id: "bank:" + id, q: exText(q), a: a && exText(a), ref: ref && exText(ref) })),
   }));
 }
 

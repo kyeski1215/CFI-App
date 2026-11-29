@@ -7,6 +7,7 @@ import { Modal, useToast } from "../components/ui";
 import { BANKS, BANK_IDS, KINDS, bankForGoal, questionCount } from "../lib/banks";
 import { create, fmtDate, put, remove, todayStr, useCollection } from "../lib/store";
 import type { Ride, Student } from "../lib/types";
+import { examinerCode, examinerName } from "../lib/examiners";
 
 // Mock and real checkrides share one page shell (title, action button, tabs, stats strip, filter row,
 // list) so switching tabs only swaps the content, not the layout.
@@ -135,7 +136,7 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
             <Link to={"/mocks/" + r.id} className="lrow">
               <div className="who">
                 <div className="name">{nameOf(r) || "No student"}</div>
-                <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind}{r.series ? ` · Part ${r.part ?? 1}` : ""} · {fmtDate(r.date)}{r.examiner ? ` · ${r.examiner} style` : ""}</div>
+                <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind}{r.series ? ` · Part ${r.part ?? 1}` : ""} · {fmtDate(r.date)}{r.examiner ? ` · ${examinerName(examinerCode(r.examiner))} style` : ""}</div>
               </div>
               <div className="row">
                 <span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span>
@@ -155,7 +156,7 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
           {BANK_IDS.map((b) => (
             <li key={b}>
               <b>{BANKS[b].name}</b>: {questionCount(BANKS[b])} questions in {BANKS[b].sections.length} topics
-              {BANKS[b].examiners.length ? ` · gouges from ${BANKS[b].examiners.join(", ")}` : ""}
+              {BANKS[b].examiners.length ? ` · gouges from ${BANKS[b].examiners.map(examinerName).join(", ")}` : ""}
             </li>
           ))}
         </ul>
@@ -219,7 +220,7 @@ function NewMock({ students, onClose }: { students: Student[]; onClose: () => vo
         <label className="f">Run it like
           <select value={examiner} onChange={(e) => setExaminer(e.target.value)}>
             <option value="">Any examiner</option>
-            {BANKS[bank].examiners.map((x) => <option key={x}>{x}</option>)}
+            {BANKS[bank].examiners.map((x) => <option key={x} value={x}>{examinerName(x)}</option>)}
           </select>
         </label>
         <label className="f">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>

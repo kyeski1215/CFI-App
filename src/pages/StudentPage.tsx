@@ -46,6 +46,7 @@ import {
 import { pplDetail, pplEdits, syllabusInfo, type PlanDetail } from "../lib/ppl";
 import { type BaseRec, create, daysBetween, fmtDate, get, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
 import type { Checkride, LogEntry, Ride, Student } from "../lib/types";
+import { examinerCode, examinerName } from "../lib/examiners";
 
 const TABS = ["Overview", "Log", "Syllabus", "ACS", "Mocks"] as const;
 type Tab = (typeof TABS)[number];
@@ -1288,7 +1289,7 @@ function StudentMocks({ s }: { s: Student }) {
           <Link key={r.id} className="lrow" to={"/mocks/" + r.id} state={{ from: `/students/${s.id}?tab=Mocks` }}>
             <div className="who">
               <div className="name">{BANKS[r.bank]?.short ?? r.bank} {r.kind.toLowerCase()}{r.series ? ` · Part ${r.part ?? 1}` : ""}</div>
-              <div className="sub">{fmtDate(r.date)}{r.examiner ? " · " + r.examiner + " style" : ""}</div>
+              <div className="sub">{fmtDate(r.date)}{r.examiner ? " · " + examinerName(examinerCode(r.examiner)) + " style" : ""}</div>
             </div>
             <div className="row"><span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span></div>
             <div>{r.result && <span className="pill p-acc">{r.result}</span>}</div>

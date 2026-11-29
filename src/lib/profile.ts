@@ -7,6 +7,8 @@ export interface Profile extends BaseRec {
   logo?: string; // small image as a data URL
   /** Sections a new flight's notes start with (Settings → New flight notes). Unset = follow your last flight. */
   segDefaults?: { vfr?: string[]; ifr?: string[] };
+  /** Your private key for the mock banks' examiner codes, e.g. { A: "Steve" }. Never shared with students. */
+  examinerNames?: Record<string, string>;
 }
 const ID = "me";
 export const useProfile = () => useRecord<Profile>("profile", ID);

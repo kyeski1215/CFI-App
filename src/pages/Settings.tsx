@@ -5,6 +5,7 @@ import { exportAll, restoreSnapshot, snapshot, useCollection, useSnapshots } fro
 import { signIn, signOut, signUp, syncConfigured, syncNow, useSharedLibrary, useSync } from "../lib/sync";
 import BlitzAccess from "../components/BlitzAccess";
 import SegDefaults from "../components/SegDefaults";
+import ExaminerKey from "../components/ExaminerKey";
 import { ACCENTS, setAccent, setTheme, useAccent, useTheme, type ThemeMode } from "../lib/theme";
 import { checkForUpdate, forceRefresh } from "../lib/updates";
 import { logoFromFile, saveProfile, useProfile } from "../lib/profile";
@@ -56,6 +57,8 @@ export default function Settings() {
       </section>
 
       <SegDefaults />
+
+      <ExaminerKey />
 
       <section className="card">
         <h3>Appearance</h3>
