@@ -1005,3 +1005,10 @@ button.lrow { width: 100%; border: 0; background: none; font: inherit; color: in
 /* iOS draws date inputs wider than their box; keep them inside the form. */
 input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
 input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+/* Settings → New flight notes */
+.defsegs .defseg { display: flex; align-items: center; gap: 2px; padding: 8px 6px 8px 12px; }
+.defseg-l { flex: 1; min-width: 0; font-size: 15px; }
+.defseg button { width: 32px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 15px; border-radius: 8px; cursor: pointer; }
+.defseg button:disabled { opacity: .3; }
+.defsegs { border: 1px solid var(--line); }

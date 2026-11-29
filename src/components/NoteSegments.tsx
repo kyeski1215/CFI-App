@@ -4,6 +4,7 @@ import InfoTip from "./InfoTip";
 // debrief text, the student's view and everything else that reads notes keeps working.
 import { useEffect, useRef, useState } from "react";
 import { newId } from "../lib/store";
+import { getProfile } from "../lib/profile";
 import type { LogEntry, NoteSeg } from "../lib/types";
 import SwipeRow from "./SwipeRow";
 import { useToast } from "./ui";
@@ -55,6 +56,24 @@ export const composeNotes = (segs: NoteSeg[]) =>
 
 /** Section names for a new flight: the ones you used last time (numbered ones start back at 1), else a default set. */
 export function startSegs(goal?: string): NoteSeg[] {
+  return startLabels(isIfr(goal) ? "ifr" : "vfr").map((label) => ({ id: newId(), label, text: "" }));
+}
+export type SegKind = "vfr" | "ifr";
+/** Sections you can pick from in Settings for each kind of flight, numbered ones as "… 1". */
+export const presetLabels = (k: SegKind) => [...(k === "ifr" ? ["Approach 1", "Landing 1"] : [APLD + " 1"]), ...(k === "ifr" ? IFR_GROUPS : VFR_GROUPS).flatMap((g) => g.items)];
+/** Where a section sits in a flight: by phase group, then its place in that group; numbered ones with the arrival; Overall last. */
+export function phaseRank(l: string, k: SegKind) {
+  const groups = k === "ifr" ? IFR_GROUPS : VFR_GROUPS;
+  if (l === "Overall") return 99;
+  if (numbered(l)) return groups.findIndex((gr) => gr.h === "Arrival") + 0.9;
+  const i = groups.findIndex((gr) => gr.items.includes(l));
+  return i === -1 ? 98 : i + groups[i].items.indexOf(l) / 100;
+}
+/** What a new flight starts with: your defaults from Settings, else your last flight of that kind, else the built-in set. */
+export function startLabels(k: SegKind, ignoreDefaults = false): string[] {
+  const mine = ignoreDefaults ? undefined : getProfile()?.segDefaults?.[k];
+  if (mine?.length) return mine;
+  const goal = k === "ifr" ? "Instrument" : "Private Pilot";
   let labels = isIfr(goal) ? DEFAULT_IFR : DEFAULT;
   try {
     const t = JSON.parse(localStorage.getItem(TPL + (isIfr(goal) ? ".ifr" : "")) ?? "null");
@@ -62,7 +81,7 @@ export function startSegs(goal?: string): NoteSeg[] {
   } catch { /* first use */ }
   // Private-style flights use one "Approach & landing" section instead of separate approaches and landings.
   if (!isIfr(goal)) labels = [...new Set(labels.filter((l) => !/^Approach \d+$/.test(l)).map((l) => (/^Landing \d+$/.test(l) ? APLD + " 1" : l)))];
-  return labels.map((label) => ({ id: newId(), label, text: "" }));
+  return labels;
 }
 /** Remember which sections this flight used, for the next one. */
 export function rememberSegs(segs?: NoteSeg[], goal?: string) {
