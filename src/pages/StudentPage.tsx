@@ -598,7 +598,7 @@ const isBlank = (e: LogEntry) => !["tail", "hrs", "night", "ldgDay", "ldgNight",
 // so a dead phone or closed app never loses it. A draft only goes away by saving it to the log or discarding it.
 function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; regsEntry: string }) {
   const [editing, setEditing] = useState<string | null>(null);
-  const [wrap, setWrap] = useState<string | null>(null); // the saved lesson whose Wrap up sheet is open
+  const [wrap, setWrap] = useState<string | null>(null); // "draft", or the id of a saved lesson, whose Wrap up sheet is open
   const [, setParams] = useSearchParams();
   const copy = useCopy();
   const draft = s.logDraft;
@@ -614,6 +614,7 @@ function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; r
     } else {
       const d = s.logDraft ?? blankEntry();
       update({ logDraft: { ...d, regs: addRegs(d.regs) } });
+      if (regsEntry === "draft") setWrap("draft");
     }
     setParams({ tab: "Log" }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -641,7 +642,7 @@ function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; r
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
           title="New lesson"
           onChange={(p) => update({ logDraft: { ...draft, ...p } })}
-          primary={{ label: "Save & wrap up", run: () => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); setWrap(draft.id); } }}
+          primary={{ label: "Wrap up", run: () => setWrap("draft") }}
           remove={{ label: "Discard draft", confirm: "Discard this draft? What you typed will be deleted.", run: () => update({ logDraft: undefined }), skipConfirm: isBlank(draft) }}
           note="Draft saved automatically. It stays here until you save it to the log or discard it."
         />
@@ -690,32 +691,62 @@ function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; r
           ),
         )}
       </section>
-      {wrap && (s.log ?? []).some((x) => x.id === wrap) && <WrapUp s={s} id={wrap} update={update} onClose={() => setWrap(null)} />}
+      {wrap === "draft" && draft && (
+        <WrapUp s={s} e={draft} isDraft update={update} onClose={() => setWrap(null)}
+          set={(p) => update({ logDraft: { ...draft, ...p } })}
+          onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
+          onSave={() => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); setWrap(null); }}
+          onDiscard={() => { update({ logDraft: undefined }); setWrap(null); }} />
+      )}
+      {wrap && wrap !== "draft" && (() => {
+        const e = (s.log ?? []).find((x) => x.id === wrap);
+        if (!e) return null;
+        const patch = (p: Partial<LogEntry>) => ({ log: (s.log ?? []).map((x) => (x.id === e.id ? { ...x, ...p } : x)) });
+        return <WrapUp s={s} e={e} update={update} onClose={() => setWrap(null)} set={(p) => update(patch(p))}
+          onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? patch(p) : {}) })} onSave={() => setWrap(null)} />;
+      })()}
     </>
   );
 }
 
 /** Step 2 of logging: lesson name and syllabus grade, the extra logbook fields, regs, and the text for the student. */
-function WrapUp({ s, id, update, onClose }: { s: Student; id: string; update: (p: Partial<Student>) => void; onClose: () => void }) {
-  const e = (s.log ?? []).find((x) => x.id === id)!;
-  const set = (p: Partial<LogEntry>) => update({ log: (s.log ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) });
-  const onGrade: Grade = (key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { log: (s.log ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) } : {}) });
+/**
+ * Step 2 of logging, for the draft (nothing is in the log until Save to log; Close keeps the draft) or a saved lesson.
+ */
+function WrapUp({ s, e, isDraft, onClose, set, onGrade, onSave, onDiscard }: {
+  s: Student; e: LogEntry; isDraft?: boolean; update: (p: Partial<Student>) => void; onClose: () => void;
+  set: (p: Partial<LogEntry>) => void; onGrade: Grade; onSave: () => void; onDiscard?: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
   const groundChecklist = e.kind === "ground" && guideFor(s)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground"));
   return (
     <Modal title="Wrap up" onClose={onClose}>
-      <div className="small muted" style={{ marginTop: -6 }}>{fmtDate(e.date)} · {e.kind === "ground" ? "Ground" : e.tail || "Flight"} · saved to the log</div>
+      <div className="small muted" style={{ marginTop: -6 }}>{fmtDate(e.date)} · {e.kind === "ground" ? "Ground" : e.tail || "Flight"} · {isDraft ? "draft, saved as you type" : "in the log"}</div>
       <div className="fields">
         <label className="f">Hours<input inputMode="decimal" value={e.hrs ?? ""} onChange={(ev) => set({ hrs: ev.target.value })} /></label>
         <label className="f full">Lesson<input value={e.lesson ?? ""} placeholder="e.g. Pattern & Normal Landings" onChange={(ev) => set({ lesson: ev.target.value })} /></label>
         {!groundChecklist && <SyllabusGrader s={s} e={e} set={set} onGrade={onGrade} />}
         {e.kind === "flight" && <MoreFields e={e} set={set} />}
         <div className="f full">
-          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${e.id}`} state={{ from: `/students/${s.id}?tab=Log` }}>Pick from Reg Logger</Link></div>
+          <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${isDraft ? "draft" : e.id}`} state={{ from: `/students/${s.id}?tab=Log` }}>Pick from Reg Logger</Link></div>
           <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
         </div>
         <StudentTextBox s={s} e={e} onText={(text) => set({ text })} />
       </div>
-      <div className="row"><span className="spacer" /><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
+      {confirming ? (
+        <div className="row confirmbar">
+          <span className="small">Delete this draft? What you wrote will be lost.</span>
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={() => setConfirming(false)}>Keep it</button>
+          <button type="button" className="btn danger" onClick={onDiscard}>Delete</button>
+        </div>
+      ) : (
+        <div className="row">
+          {isDraft && onDiscard && <button type="button" className="btn danger sm" onClick={() => setConfirming(true)}>Delete draft</button>}
+          <span className="spacer" />
+          <button type="button" className="btn primary" onClick={onSave}>{isDraft ? "Save to log" : "Done"}</button>
+        </div>
+      )}
     </Modal>
   );
 }
