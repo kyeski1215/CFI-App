@@ -652,7 +652,7 @@ function Log({ s, update, prefillRegs }: P & { prefillRegs: string }) {
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
           title="New lesson"
           onChange={(p) => update({ logDraft: { ...draft, ...p } })}
-          primary={{ label: "Save to log", run: () => { rememberSegs(draft.segs); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); } }}
+          primary={{ label: "Save to log", run: () => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); } }}
           remove={{ label: "Discard draft", confirm: "Discard this draft? What you typed will be deleted.", run: () => update({ logDraft: undefined }), skipConfirm: isBlank(draft) }}
           note="Draft saved automatically. It stays here until you save it to the log or discard it."
         />
@@ -850,7 +850,7 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
           ? <GroundChecklist s={student} e={e} set={set} onGrade={onGrade} />
           : <SyllabusGrader s={student} e={e} set={set} onGrade={onGrade} />)}
         {e.kind === "flight"
-          ? <NoteSegments e={e} set={set} />
+          ? <NoteSegments e={e} set={set} goal={student.goal} />
           : <label className="f full">Notes / debrief<textarea style={{ minHeight: 140 }} value={e.notes ?? ""} onChange={(ev) => set({ notes: ev.target.value, segs: undefined })} /></label>}
         <SkillRater goal={student.goal} skills={skills} ratings={e.ratings ?? {}} onChange={(ratings) => set({ ratings })} />
         <StudentTextBox s={student} e={e} onText={(text) => set({ text })} />

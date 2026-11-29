@@ -3,7 +3,7 @@ import type { BaseRec } from "./store";
 export type Grade = "S" | "W" | "U";
 
 /** One part of a flight in the lesson notes: "Engine start", "Approach 2", "Landing 3"… */
-export interface NoteSeg { id: string; label: string; text: string }
+export interface NoteSeg { id: string; label: string; text: string; ap?: { type?: string; apt?: string; rwy?: string } }
 
 export interface LogEntry {
   /** Plan key of the syllabus lesson this entry was graded against, e.g. "p1.s1-emergencies". */

@@ -860,9 +860,20 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .segtools button { width: 30px; height: 26px; border: 0; background: transparent; color: var(--muted); font-size: 14px; border-radius: 8px; display: grid; place-items: center; }
 .segtools button:disabled { opacity: .3; }
 .seg textarea { border: 0 !important; background: transparent !important; padding: 0 0 4px !important; border-radius: 0 !important; min-height: 26px; resize: none; box-shadow: none; outline: none; overflow: hidden; font-size: 15px; line-height: 1.4; }
-.segadd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.segadd.more { padding: 8px; border-radius: 12px; background: var(--fill); }
-.segadd .chip:disabled { opacity: .4; }
+.segadd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.segs .addbtn { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent) !important; background: var(--surface) !important; color: var(--ink); cursor: pointer; line-height: 1.2; box-shadow: none; }
+.segs .addbtn.pri { border-color: color-mix(in srgb, var(--accent) 55%, transparent) !important; color: var(--accent); }
+.segs .addbtn.ghost { border-style: dashed !important; color: var(--muted); }
+.segs .addbtn:disabled { opacity: .35; cursor: default; }
+.segs .addbtn[aria-checked=true] { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent); }
+.segmenu { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--fill); }
+.segmenu-h { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.segmenu-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.appick { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 6px; }
+.appick-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.segs .appick .addbtn { padding: 6px 11px; }
+.seg .appick input.aprwy, .seg .appick input.apother { width: 76px !important; padding: 6px 8px !important; font-size: 14px !important; border-radius: 10px !important; border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent) !important; background: var(--surface) !important; text-transform: uppercase; }
+.segtools .segchange { width: auto; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--accent); }
 .segnotes { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .segnotes div { display: flex; gap: 8px; }
 .segnotes dt { font-weight: 700; color: var(--ink); flex: 0 0 auto; min-width: 92px; }

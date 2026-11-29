@@ -5,48 +5,77 @@ import { useEffect, useRef, useState } from "react";
 import { newId } from "../lib/store";
 import type { LogEntry, NoteSeg } from "../lib/types";
 
-/** Sections you can add. Ones ending in " #" are numbered (Approach 1, Approach 2…). */
-export const SEG_PRESETS = [
-  "Preflight", "Engine start", "Taxi", "Run-up", "Takeoff",
-  "Departure · Class D", "Departure · untowered", "Airwork", "Emergencies",
-  "Approach #", "Landing #", "Pattern", "Arrival · Class D", "Arrival · untowered", "Shutdown", "Overall",
+/** Sections you can add, grouped by phase of flight. "Approach" and "Landing" are numbered (Approach 1, 2…). */
+type Group = { h: string; items: string[] };
+const VFR_GROUPS: Group[] = [
+  { h: "Before takeoff", items: ["Preflight", "Engine start", "Taxi", "Run-up"] },
+  { h: "Departure", items: ["Takeoff", "Departure · Class D", "Departure · untowered"] },
+  { h: "Airwork", items: ["Slow flight", "Stalls", "Steep turns", "Ground reference", "Emergencies", "Airwork", "Navigation"] },
+  { h: "Arrival", items: ["Arrival · Class D", "Arrival · untowered", "Pattern"] },
+  { h: "After landing", items: ["Shutdown", "Overall"] },
 ];
+const IFR_GROUPS: Group[] = [
+  { h: "Before takeoff", items: ["Preflight", "Engine start", "Clearance", "Taxi", "Run-up"] },
+  { h: "Departure", items: ["Takeoff", "Departure procedure", "Departure · Class D"] },
+  { h: "En route", items: ["En route", "Holding", "Unusual attitudes", "Partial panel", "Lost comms", "Emergencies"] },
+  { h: "Arrival", items: ["Missed approach", "Circle to land", "Arrival · Class D"] },
+  { h: "After landing", items: ["Shutdown", "Overall"] },
+];
+export const SEG_PRESETS = [...VFR_GROUPS, ...IFR_GROUPS].flatMap((g) => g.items);
 const DEFAULT = ["Engine start", "Taxi", "Departure · Class D", "Landing 1", "Overall"];
+const DEFAULT_IFR = ["Clearance", "Departure procedure", "Approach 1", "Overall"];
 const TPL = "cfi.v1.segtpl";
+const isIfr = (goal?: string) => goal === "Instrument" || goal === "CFII";
 
-const base = (label: string) => label.replace(/\s+\d+$/, "");
-const chipName = (p: string) => p.replace(/ #$/, "");
+/** Approach types and the airports you fly to most; any other airport you type is remembered. */
+const AP_TYPES = ["ILS", "LOC", "RNAV", "VOR"];
+const HOME_APTS = ["KOGD", "KBMC", "KTVY", "KPVU", "KLGU"];
+const APT_KEY = "cfi.v1.apts";
+const recentApts = (): string[] => { try { return JSON.parse(localStorage.getItem(APT_KEY) ?? "[]"); } catch { return []; } };
+const rememberApt = (a: string) => {
+  if (!a || HOME_APTS.includes(a)) return;
+  try { localStorage.setItem(APT_KEY, JSON.stringify([a, ...recentApts().filter((x) => x !== a)].slice(0, 4))); } catch { /* private mode */ }
+};
+
+/** "Approach 2", "Landing 3" → ["Approach", 2]. */
+const numbered = (label: string) => { const m = label.match(/^(Approach|Landing) (\d+)\b/); return m ? ([m[1], +m[2]] as const) : null; };
+const nextNum = (segs: NoteSeg[], kind: string) => Math.max(0, ...segs.map((g) => numbered(g.label)).filter((n) => n?.[0] === kind).map((n) => n![1])) + 1;
+/** "Approach 2 – ILS 03 · KOGD" */
+const apLabel = (n: number, ap: NonNullable<NoteSeg["ap"]>) =>
+  `Approach ${n}${ap.type ? ` – ${ap.type}${ap.rwy ? " " + ap.rwy : ""}` : ""}${ap.apt ? ` · ${ap.apt}` : ""}`;
 
 /** "Taxi: held centerline\nLanding 1: floated" from the sections that have something written. */
 export const composeNotes = (segs: NoteSeg[]) =>
   segs.filter((g) => g.text.trim()).map((g) => (g.label.trim() ? `${g.label.trim()}: ${g.text.trim()}` : g.text.trim())).join("\n");
 
 /** Section names for a new flight: the ones you used last time (numbered ones start back at 1), else a default set. */
-export function startSegs(): NoteSeg[] {
-  let labels = DEFAULT;
+export function startSegs(goal?: string): NoteSeg[] {
+  let labels = isIfr(goal) ? DEFAULT_IFR : DEFAULT;
   try {
-    const t = JSON.parse(localStorage.getItem(TPL) ?? "null");
+    const t = JSON.parse(localStorage.getItem(TPL + (isIfr(goal) ? ".ifr" : "")) ?? "null");
     if (Array.isArray(t) && t.length) labels = t;
   } catch { /* first use */ }
   return labels.map((label) => ({ id: newId(), label, text: "" }));
 }
 /** Remember which sections this flight used, for the next one. */
-export function rememberSegs(segs?: NoteSeg[]) {
+export function rememberSegs(segs?: NoteSeg[], goal?: string) {
   if (!segs?.length) return;
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const g of segs) {
-    const b = base(g.label.trim());
+    const n = numbered(g.label.trim());
+    const b = n ? n[0] : g.label.trim();
     if (!b || seen.has(b)) continue;
     seen.add(b);
-    labels.push(/\d+$/.test(g.label.trim()) ? b + " 1" : g.label.trim());
+    labels.push(n ? b + " 1" : b);
   }
-  try { localStorage.setItem(TPL, JSON.stringify(labels)); } catch { /* private mode */ }
+  try { localStorage.setItem(TPL + (isIfr(goal) ? ".ifr" : ""), JSON.stringify(labels)); } catch { /* private mode */ }
 }
 
-export default function NoteSegments({ e, set }: { e: LogEntry; set: (p: Partial<LogEntry>) => void }) {
+export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: Partial<LogEntry>) => void; goal?: string }) {
+  const ifr = isIfr(goal);
   // Older entries have one block of notes: show it as a single "Notes" section until you add more.
-  const segs: NoteSeg[] = e.segs ?? (e.notes?.trim() ? [{ id: "old", label: "Notes", text: e.notes }] : startSegs());
+  const segs: NoteSeg[] = e.segs ?? (e.notes?.trim() ? [{ id: "old", label: "Notes", text: e.notes }] : startSegs(goal));
   const [focus, setFocus] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const save = (next: NoteSeg[]) => set({ segs: next, notes: composeNotes(next) });
@@ -55,16 +84,17 @@ export default function NoteSegments({ e, set }: { e: LogEntry; set: (p: Partial
   useEffect(() => { if (!e.segs && !e.notes?.trim()) set({ segs }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (preset: string) => {
-    let label = chipName(preset);
-    if (preset.endsWith(" #")) label = `${label} ${segs.filter((g) => base(g.label) === label).length + 1}`;
+    let label = preset;
+    if (preset === "Approach" || preset === "Landing") label = `${preset} ${nextNum(segs, preset)}`;
     if (preset === "Custom") label = "";
-    const g = { id: newId(), label, text: "" };
+    const g: NoteSeg = { id: newId(), label, text: "" };
     // Approach n goes just before Landing n and Landing n just after Approach n; anything else goes before "Overall" so it stays last.
-    const num = label.match(/^(Approach|Landing) (\d+)$/);
-    const pair = num ? segs.findIndex((x) => x.label === `${num[1] === "Approach" ? "Landing" : "Approach"} ${num[2]}`) : -1;
-    const at = pair !== -1 ? pair + (num![1] === "Landing" ? 1 : 0) : segs.findIndex((x) => x.label === "Overall");
+    const num = numbered(label);
+    const pair = num ? segs.findIndex((x) => { const o = numbered(x.label); return !!o && o[1] === num[1] && o[0] !== num[0]; }) : -1;
+    const at = pair !== -1 ? pair + (num![0] === "Landing" ? 1 : 0) : segs.findIndex((x) => x.label === "Overall");
     save(at === -1 ? [...segs, g] : [...segs.slice(0, at), g, ...segs.slice(at)]);
-    setFocus(g.id + (preset === "Custom" ? ":label" : ""));
+    // An instrument approach asks for its type and airport first; everything else goes straight to the notes.
+    setFocus(preset === "Custom" ? g.id + ":label" : ifr && preset === "Approach" ? null : g.id);
     setAdding(false);
   };
   const patch = (id: string, p: Partial<NoteSeg>) => save(segs.map((g) => (g.id === id ? { ...g, ...p } : g)));
@@ -75,37 +105,53 @@ export default function NoteSegments({ e, set }: { e: LogEntry; set: (p: Partial
     save(n);
   };
   const filled = segs.filter((g) => g.text.trim()).length;
+  const groups = ifr ? IFR_GROUPS : VFR_GROUPS;
 
   return (
     <div className="full segs">
       <div className="row"><span className="kv">Notes by part of the flight</span><span className="spacer" /><span className="small muted">{filled ? `${filled} of ${segs.length} written` : "Empty ones are skipped"}</span></div>
       {segs.map((g, i) => (
-        <Seg key={g.id} g={g} first={i === 0} last={i === segs.length - 1} focus={focus} onFocused={() => setFocus(null)}
-          onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} />
+        <Seg key={g.id} g={g} ifr={ifr} first={i === 0} last={i === segs.length - 1} focus={focus} onFocused={() => setFocus(null)}
+          onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)} />
       ))}
       <div className="segadd">
-        <span className="small muted">Add</span>
-        {["Approach #", "Landing #"].map((p) => <button key={p} type="button" className="chip" onClick={() => add(p)}>+ {chipName(p)} {segs.filter((g) => base(g.label) === chipName(p)).length + 1}</button>)}
-        <button type="button" className="chip" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Less" : "More…"}</button>
+        {(["Approach", "Landing"] as const).map((p) => (
+          <button key={p} type="button" className="addbtn pri" onClick={() => add(p)}>+ {p} {nextNum(segs, p)}</button>
+        ))}
+        <button type="button" className="addbtn ghost" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ More sections"}</button>
       </div>
       {adding && (
-        <div className="segadd more">
-          {SEG_PRESETS.filter((p) => !p.endsWith(" #")).map((p) => (
-            <button key={p} type="button" className="chip" disabled={segs.some((g) => g.label === p)} onClick={() => add(p)}>{p}</button>
+        <div className="segmenu">
+          {groups.map((gr) => (
+            <div key={gr.h} className="segmenu-g">
+              <div className="segmenu-h">{gr.h}</div>
+              <div className="segmenu-items">
+                {gr.items.map((p) => (
+                  <button key={p} type="button" className="addbtn" disabled={segs.some((g) => g.label === p)} onClick={() => add(p)}>{p}</button>
+                ))}
+              </div>
+            </div>
           ))}
-          <button type="button" className="chip" onClick={() => add("Custom")}>Your own…</button>
+          <div className="segmenu-g">
+            <div className="segmenu-items"><button type="button" className="addbtn ghost" onClick={() => add("Custom")}>+ Name your own</button></div>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function Seg({ g, first, last, focus, onFocused, onChange, onRemove, onMove }: {
-  g: NoteSeg; first: boolean; last: boolean; focus: string | null; onFocused: () => void;
-  onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void;
+function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove, onDoneAp }: {
+  g: NoteSeg; ifr: boolean; first: boolean; last: boolean; focus: string | null; onFocused: () => void;
+  onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void; onDoneAp: () => void;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const lab = useRef<HTMLInputElement>(null);
+  const num = numbered(g.label);
+  const isAp = ifr && num?.[0] === "Approach";
+  // The type/airport picker shows on a new instrument approach until both are picked; "Change" reopens it.
+  const [picking, setPicking] = useState(isAp && !(g.ap?.type && g.ap?.apt) && !g.text.trim());
+  const [other, setOther] = useState("");
   useEffect(() => {
     if (focus === g.id) { ta.current?.focus(); onFocused(); }
     if (focus === g.id + ":label") { lab.current?.focus(); onFocused(); }
@@ -115,16 +161,38 @@ function Seg({ g, first, last, focus, onFocused, onChange, onRemove, onMove }: {
     const t = ta.current;
     if (t) { t.style.height = "auto"; t.style.height = Math.max(26, t.scrollHeight) + "px"; }
   }, [g.text]);
+  const setAp = (p: Partial<NonNullable<NoteSeg["ap"]>>) => {
+    const ap = { ...g.ap, ...p };
+    onChange({ ap, label: apLabel(num![1], ap) });
+    if (ap.type && ap.apt && !("rwy" in p)) { setPicking(false); onDoneAp(); }
+  };
+  const apts = [...HOME_APTS, ...recentApts()];
   return (
     <div className={"seg" + (g.text.trim() ? " on" : "")}>
       <div className="seghead">
         <input ref={lab} className="seglabel" value={g.label} placeholder="Name this part" aria-label="Section name" onChange={(ev) => onChange({ label: ev.target.value })} />
         <span className="segtools">
+          {isAp && !picking && <button type="button" className="segchange" onClick={() => setPicking(true)}>Change</button>}
           <button type="button" aria-label={`Move ${g.label || "section"} up`} disabled={first} onClick={() => onMove(-1)}>↑</button>
           <button type="button" aria-label={`Move ${g.label || "section"} down`} disabled={last} onClick={() => onMove(1)}>↓</button>
           <button type="button" aria-label={`Remove ${g.label || "section"}`} onClick={onRemove}>×</button>
         </span>
       </div>
+      {isAp && picking && (
+        <div className="appick">
+          <div className="appick-row" role="radiogroup" aria-label="Approach type">
+            {AP_TYPES.map((x) => <button key={x} type="button" role="radio" aria-checked={g.ap?.type === x} className="addbtn" onClick={() => setAp({ type: x })}>{x}</button>)}
+            <input className="aprwy" inputMode="text" placeholder="Rwy" aria-label="Runway" value={g.ap?.rwy ?? ""} onChange={(ev) => setAp({ rwy: ev.target.value.toUpperCase() })} />
+          </div>
+          <div className="appick-row" role="radiogroup" aria-label="Airport">
+            {apts.map((x) => <button key={x} type="button" role="radio" aria-checked={g.ap?.apt === x} className="addbtn" onClick={() => setAp({ apt: x })}>{x}</button>)}
+            <input className="apother" placeholder="Other" aria-label="Other airport" value={other} onChange={(ev) => setOther(ev.target.value.toUpperCase())}
+              onKeyDown={(ev) => { if (ev.key === "Enter" && other.trim()) { ev.preventDefault(); rememberApt(other.trim()); setAp({ apt: other.trim() }); } }}
+              onBlur={() => { if (other.trim()) { rememberApt(other.trim()); setAp({ apt: other.trim() }); } }} />
+          </div>
+          <div className="appick-row"><span className="small muted">Pick a type and an airport, or</span><button type="button" className="linkbtn small" onClick={() => { setPicking(false); onDoneAp(); }}>skip</button></div>
+        </div>
+      )}
       <textarea ref={ta} rows={1} value={g.text} aria-label={`Notes: ${g.label || "section"}`} placeholder="Notes…" onChange={(ev) => onChange({ text: ev.target.value })} />
     </div>
   );
