@@ -923,3 +923,4 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .srtag.sr-S { background: var(--good); }
 .srtag.sr-W { background: var(--warn, #b7791f); }
 .srtag.sr-U { background: var(--bad); }
+button.lrow { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }

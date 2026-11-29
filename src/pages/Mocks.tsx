@@ -7,38 +7,79 @@ import { BANKS, BANK_IDS, KINDS, bankForGoal, questionCount } from "../lib/banks
 import { create, fmtDate, todayStr, useCollection } from "../lib/store";
 import type { Ride, Student } from "../lib/types";
 
+// Mock and real checkrides share one page shell (title, action button, tabs, stats strip, filter row,
+// list) so switching tabs only swaps the content, not the layout.
 export default function Mocks() {
   const [params, setParams] = useSearchParams();
   const real = params.get("tab") === "real";
-  const tabs = (
-    <div className="chips kindtabs" role="tablist" aria-label="Checkrides">
-      <button role="tab" className="chip" aria-pressed={!real} aria-selected={!real} onClick={() => setParams({}, { replace: true })}>Mock checkrides</button>
-      <button role="tab" className="chip" aria-pressed={real} aria-selected={real} onClick={() => setParams({ tab: "real" }, { replace: true })}>Real checkrides</button>
-    </div>
-  );
-  return real ? <RealCheckrides tabs={tabs} /> : <MockList tabs={tabs} />;
-}
-
-function RealCheckrides({ tabs }: { tabs: React.ReactNode }) {
-  const students = useCollection<Student>("students");
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<CheckrideRow | null>(null);
-  const rows = allCheckrides(students.filter((x) => !x.guest)); // other CFIs' students don't count toward your record
-  const st = checkrideStats(rows);
+  const [creating, setCreating] = useState(false);
   return (
     <div className="page">
       <header className="page-head">
         <div><h1>Checkrides</h1></div>
-        <button className="btn primary" onClick={() => setAdding(true)}>+ Record result</button>
+        <button className="btn primary" onClick={() => setCreating(true)}>{real ? "+ Record result" : "+ New mock"}</button>
       </header>
-      {tabs}
+      <div className="chips kindtabs" role="tablist" aria-label="Checkrides">
+        <button role="tab" className="chip" aria-pressed={!real} aria-selected={!real} onClick={() => setParams({}, { replace: true })}>Mock</button>
+        <button role="tab" className="chip" aria-pressed={real} aria-selected={real} onClick={() => setParams({ tab: "real" }, { replace: true })}>Real</button>
+      </div>
+      {real ? <RealCheckrides adding={creating} setAdding={setCreating} /> : <MockList creating={creating} setCreating={setCreating} />}
+    </div>
+  );
+}
+
+/** Search box plus filter chips; the same row on both tabs. */
+function FilterRow({ q, setQ, chips, value, setValue }: { q: string; setQ: (v: string) => void; chips: [string, string][]; value: string; setValue: (v: string) => void }) {
+  return (
+    <>
+      <input className="search" type="search" placeholder="Filter by student…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {chips.length > 1 && <div className="chips">
+        <button className="chip" aria-pressed={value === "all"} onClick={() => setValue("all")}>All</button>
+        {chips.map(([id, label]) => <button key={id} className="chip" aria-pressed={value === id} onClick={() => setValue(id)}>{label}</button>)}
+      </div>}
+    </>
+  );
+}
+
+const SHORT: Record<string, string> = { "Private Pilot": "PPL", Instrument: "IFR", Commercial: "Comm", "Multi-Engine": "AMEL", CFI: "CFI", CFII: "CFII" };
+
+function RealCheckrides({ adding, setAdding }: { adding: boolean; setAdding: (v: boolean) => void }) {
+  const students = useCollection<Student>("students");
+  const [editing, setEditing] = useState<CheckrideRow | null>(null);
+  const [q, setQ] = useState("");
+  const [rating, setRating] = useState("all");
+  const rows = allCheckrides(students.filter((x) => !x.guest)); // other CFIs' students don't count toward your record
+  const st = checkrideStats(rows);
+  const ratings = [...new Set(rows.map((r) => r.rating))];
+  const shown = rows.filter((r) => (rating === "all" || r.rating === rating) && r.studentName.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
       <section className="pstrip">
         <div><b style={{ color: "var(--good)" }}>{st.pass}</b><span>passed</span></div>
         <div><b style={{ color: st.fail ? "var(--bad)" : undefined }}>{st.fail}</b><span>failed</span></div>
         <div><b>{st.rate == null ? "—" : st.rate + "%"}</b><span>pass rate</span></div>
         <div className="acc"><b>{st.firstRate == null ? "—" : st.firstRate + "%"}</b><span>first try</span></div>
       </section>
-      {st.byRating.length > 0 && (
+      <FilterRow q={q} setQ={setQ} chips={ratings.map((r) => [r, SHORT[r] ?? r])} value={rating} setValue={setRating} />
+      <section className="list">
+        {shown.length === 0 ? (
+          <div className="empty">{rows.length ? "No checkrides match." : "No checkrides logged yet. When a student takes theirs, tap “+ Record result” (or use the Checkrides card on their page)."}</div>
+        ) : (
+          <div className="rows">
+            {shown.map((r) => (
+              <button key={r.id} className="lrow" onClick={() => setEditing(r)}>
+                <div className="who">
+                  <div className="name">{r.studentName}</div>
+                  <div className="sub">{SHORT[r.rating] ?? r.rating} · {fmtDate(r.date)}{r.attempt > 1 ? ` · attempt ${r.attempt}` : ""}{r.examiner ? " · " + r.examiner : ""}</div>
+                  {r.notes && <div className="sub">{r.notes}</div>}
+                </div>
+                <div><span className={"pill " + (r.result === "Pass" ? "p-good" : r.result === "Fail" ? "p-bad" : "p-mute")}>{r.result}</span></div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+      {st.byRating.length > 1 && (
         <section className="card">
           <h3>By rating</h3>
           {st.byRating.map(([r, x]) => (
@@ -46,60 +87,39 @@ function RealCheckrides({ tabs }: { tabs: React.ReactNode }) {
           ))}
         </section>
       )}
-      {rows.length === 0 ? (
-        <div className="empty">No checkrides logged yet. When a student takes theirs, tap “+ Record result” (or use the Checkrides card on their page).</div>
-      ) : (
-        <section className="rows">
-          {rows.map((r) => (
-            <div key={r.id} className="lrow crlist">
-              <span className={"pill " + (r.result === "Pass" ? "p-good" : r.result === "Fail" ? "p-bad" : "p-mute")}>{r.result}</span>
-              <Link to={"/students/" + r.studentId} className="crt crlink"><b>{r.studentName}</b><small>{r.rating}{r.attempt > 1 ? ` · attempt ${r.attempt}` : ""} · {fmtDate(r.date)}{r.examiner ? " · " + r.examiner : ""}</small>{r.notes && <small>{r.notes}</small>}</Link>
-              <button className="btn sm" onClick={() => setEditing(r)}>Edit</button>
-            </div>
-          ))}
-        </section>
-      )}
       {adding && <CheckrideModal students={students} onClose={() => setAdding(false)} />}
       {editing && <CheckrideModal students={students} initial={students.find((x) => x.id === editing.studentId)} edit={editing} onClose={() => setEditing(null)} />}
-    </div>
+    </>
   );
 }
 
-function MockList({ tabs }: { tabs: React.ReactNode }) {
+function MockList({ creating, setCreating }: { creating: boolean; setCreating: (v: boolean) => void }) {
   const rides = useCollection<Ride>("rides");
   const students = useCollection<Student>("students");
   const [q, setQ] = useState("");
   const [bank, setBank] = useState("all");
-  const [creating, setCreating] = useState(false);
 
   const nameOf = (r: Ride) => students.find((s) => s.id === r.studentId)?.name ?? r.student ?? "";
   const list = rides
     .filter((r) => (bank === "all" || r.bank === bank) && nameOf(r).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt);
+  const monthAgo = (() => { const d = new Date(todayStr() + "T12:00:00"); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10); })();
+  const people = new Set(rides.map((r) => r.studentId ?? r.student)).size;
+  const ready = rides.filter((r) => r.result === "Ready for checkride").length;
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>Mock Checkrides</h1>
-        </div>
-        <button className="btn primary" onClick={() => setCreating(true)}>+ New mock</button>
-      </header>
-      {tabs}
-
-      <div className="row">
-        <input className="search" type="search" placeholder="Filter by student…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240 }} />
-        <div className="chips">
-          <button className="chip" aria-pressed={bank === "all"} onClick={() => setBank("all")}>All</button>
-          {BANK_IDS.map((b) => (
-            <button key={b} className="chip" aria-pressed={bank === b} onClick={() => setBank(b)}>{BANKS[b].short}</button>
-          ))}
-        </div>
-      </div>
+    <>
+      <section className="pstrip">
+        <div><b>{rides.length}</b><span>mocks</span></div>
+        <div><b>{rides.filter((r) => r.date >= monthAgo).length}</b><span>past 30d</span></div>
+        <div><b>{people}</b><span>students</span></div>
+        <div className="acc"><b>{ready}</b><span>ready</span></div>
+      </section>
+      <FilterRow q={q} setQ={setQ} chips={BANK_IDS.map((b) => [b, BANKS[b].short])} value={bank} setValue={setBank} />
 
       <section className="list">
-        {list.length === 0 && <div className="empty">No mock checkrides yet.</div>}
-        <div className="rows">
+        {list.length === 0 && <div className="empty">{rides.length ? "No mocks match." : "No mock checkrides yet. Tap “+ New mock” to start one."}</div>}
+        {list.length > 0 && <div className="rows">
         {list.map((r) => {
           const c = { S: 0, W: 0, U: 0 };
           Object.values(r.grades ?? {}).forEach((g) => c[g]++);
@@ -118,7 +138,7 @@ function MockList({ tabs }: { tabs: React.ReactNode }) {
             </Link>
           );
         })}
-        </div>
+        </div>}
       </section>
 
       <section className="card">
@@ -134,7 +154,7 @@ function MockList({ tabs }: { tabs: React.ReactNode }) {
       </section>
 
       {creating && <NewMock students={students} onClose={() => setCreating(false)} />}
-    </div>
+    </>
   );
 }
 
