@@ -110,6 +110,7 @@ export interface Resource extends BaseRec {
   url: string;
   ratings?: string[]; // RATINGS this is recommended for
   topic?: string; // e.g. "Stalls", "Approaches"
+  slot?: string; // the Course outline topic this video covers, e.g. "ppl.aerodynamics.induced-drag"
   note?: string; // why / when to watch it
   pinned?: boolean;
   // Older records from the first Resources page; ignored by the new page.

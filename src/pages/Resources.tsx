@@ -6,6 +6,8 @@ import { RATINGS, fetchYoutubeTitle, goalToRating, hostOf, isLibraryItem, rating
 import { create, put, remove, useCollection } from "../lib/store";
 import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
+import { OUTLINE_RATINGS, outlineFor, type OutlineTopic } from "../data/videoOutline";
+import { Bar } from "../components/ui";
 
 type Item = LibraryItem & { id?: string; rec?: Resource; shared?: boolean };
 
@@ -18,13 +20,16 @@ export default function Resources() {
   // Instructors can always keep aircraft; students only see the tab when a fleet is shared with them.
   const isStudent = students.length === 0 && cards.length > 0;
   const showAircraft = !isStudent || fleet.length > 0 || aircraft.length > 0;
-  const tab = showAircraft && params.get("tab") === "aircraft" ? "aircraft" : "library";
-  const tabs = showAircraft ? (
+  const want = params.get("tab");
+  const tab = showAircraft && want === "aircraft" ? "aircraft" : want === "library" ? "library" : "course";
+  const go = (t: string) => setParams(t === "course" ? {} : { tab: t }, { replace: true });
+  const tabs = (
     <div className="chips kindtabs" role="tablist" aria-label="Resources">
-      <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => setParams({}, { replace: true })}>Videos & links</button>
-      <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => setParams({ tab: "aircraft" }, { replace: true })}>Aircraft</button>
+      <button role="tab" className="chip" aria-pressed={tab === "course"} aria-selected={tab === "course"} onClick={() => go("course")}>Course</button>
+      <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => go("library")}>All videos & links</button>
+      {showAircraft && <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => go("aircraft")}>Aircraft</button>}
     </div>
-  ) : null;
+  );
   if (tab === "aircraft") {
     return (
       <div className="page">
@@ -34,17 +39,17 @@ export default function Resources() {
       </div>
     );
   }
-  return <LibraryPage tabs={tabs} />;
+  return <LibraryPage tabs={tabs} course={tab === "course"} />;
 }
 
-function LibraryPage({ tabs }: { tabs: ReactNode }) {
+function LibraryPage({ tabs, course }: { tabs: ReactNode; course: boolean }) {
   const recs = useCollection<Resource>("resources");
   const students = useCollection("students");
   const { cards } = useMyCards();
   const lib = useSharedLibrary();
   const toItem = (r: Resource, shared: boolean): Item => ({
     id: shared ? undefined : r.id, rec: shared ? undefined : r, shared,
-    title: r.title, url: r.url, ratings: ratingsOf(r), topic: r.topic, note: r.note, pinned: !shared && r.pinned,
+    title: r.title, url: r.url, ratings: ratingsOf(r), topic: r.topic, note: r.note, pinned: !shared && r.pinned, slot: r.slot,
   });
   const dedupe = (list: Item[]) => {
     const seen = new Set<string>();
@@ -56,6 +61,7 @@ function LibraryPage({ tabs }: { tabs: ReactNode }) {
     const mine = new Set(["General", ...cards.map((c) => goalToRating(c.goal))]);
     const shared = lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).some((x) => mine.has(x))).map((r) => toItem(r, true));
     const items = dedupe([...cards.flatMap((c) => c.resources ?? []).map((r) => ({ ...r, shared: false })), ...shared]);
+    if (course) return <Course items={items} tabs={tabs} ratings={[...new Set(cards.map((c) => goalToRating(c.goal)))]} />;
     return <Library items={items} title="Resources" tabs={tabs} />;
   }
   const own = recs.filter(isLibraryItem).map((r) => toItem(r, false));
@@ -65,6 +71,7 @@ function LibraryPage({ tabs }: { tabs: ReactNode }) {
     : shared.length
       ? "Items marked Library come from the shared library. What you add is only for you and your students."
       : undefined;
+  if (course) return <Course items={dedupe([...own, ...shared])} tabs={tabs} editable />;
   return <Library items={dedupe([...own, ...shared])} title="Resources" editable note={note} tabs={tabs} />;
 }
 
@@ -230,6 +237,128 @@ function EditItem({ item, defaultRating, topics, onClose }: { item: Item | null;
               <button type="button" className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button>
             </>
           ) : <button type="button" className="btn danger sm" onClick={() => setConfirmDel(true)}>Delete</button>)}
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary">Save</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * The video course: an outline of every topic for a rating, each with a slot for a video.
+ * You fill the slots; students see the filled topics in order and can learn the whole rating from them.
+ */
+function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: ReactNode; editable?: boolean; ratings?: string[] }) {
+  const choices = ratings?.length ? OUTLINE_RATINGS.filter((r) => ratings.includes(r)) : OUTLINE_RATINGS;
+  const [rating, setRating] = useState<string>(() => {
+    try { const r = localStorage.getItem("cfi.v1.courserating"); if (r && choices.includes(r)) return r; } catch { /* private mode */ }
+    return choices[0] ?? "Private";
+  });
+  const [adding, setAdding] = useState<{ topic: OutlineTopic; section: string; item?: Item } | null>(null);
+  const pick = (r: string) => { setRating(r); try { localStorage.setItem("cfi.v1.courserating", r); } catch { /* private mode */ } };
+  const outline = outlineFor(rating);
+  const bySlot = new Map<string, Item[]>();
+  for (const i of items) if (i.slot) bySlot.set(i.slot, [...(bySlot.get(i.slot) ?? []), i]);
+  if (!outline) return <div className="page"><header className="page-head"><h1>Resources</h1></header>{tabs}<div className="empty">No course outline for this rating yet.</div></div>;
+  const all = outline.sections.flatMap((s) => s.topics);
+  const filled = all.filter((t) => bySlot.has(t.key)).length;
+
+  return (
+    <div className="page">
+      <header className="page-head"><div><h1>Resources</h1></div></header>
+      {tabs}
+      {choices.length > 1 && (
+        <div className="ratingpick" role="tablist" aria-label="Rating">
+          {choices.map((r) => {
+            const o = outlineFor(r)!;
+            const n = o.sections.flatMap((s) => s.topics).filter((t) => bySlot.has(t.key)).length;
+            return <button key={r} role="tab" aria-selected={r === rating} onClick={() => pick(r)}>{r}{n ? <span className="cnt"> {n}</span> : null}</button>;
+          })}
+        </div>
+      )}
+      <section className="card coursehead">
+        <div className="row"><b>{rating} course</b><span className="spacer" /><span className="small muted">{filled} of {all.length} topics have a video</span></div>
+        <Bar value={filled} total={all.length} />
+        {!editable && filled === 0 && <div className="small muted">Your instructor hasn't added videos for this course yet.</div>}
+      </section>
+      {outline.sections.map((sec) => {
+        const n = sec.topics.filter((t) => bySlot.has(t.key)).length;
+        const shown = editable ? sec.topics : sec.topics.filter((t) => bySlot.has(t.key));
+        if (!shown.length) return null;
+        return (
+          <details key={sec.key} className="fold coursesec">
+            <summary><span className="ft">{sec.name}</span><span className="mono small muted">{n}/{sec.topics.length}</span></summary>
+            <div className="fb">
+              {shown.map((t, ti) => {
+                const vids = bySlot.get(t.key) ?? [];
+                return (
+                  <div key={t.key} className={"ctopic" + (vids.length ? " has" : "")}>
+                    <div className="ctopic-h">
+                      <span className="ctopic-n">{ti + 1}</span>
+                      <span className="ctopic-t">{t.name}</span>
+                      {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: t, section: sec.name })}>{vids.length ? "+ Another" : "+ Add video"}</button>}
+                    </div>
+                    {vids.map((v) => (
+                      <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
+                        {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link">↗</span>}
+                        <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
+                        {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: t, section: sec.name, item: v }); }}>✎</button>}
+                      </a>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })}
+      {adding && <SlotVideo topic={adding.topic} section={adding.section} rating={rating} item={adding.item} onClose={() => setAdding(null)} />}
+    </div>
+  );
+}
+
+/** Add (or change) the video for one Course topic. */
+function SlotVideo({ topic, section, rating, item, onClose }: { topic: OutlineTopic; section: string; rating: string; item?: Item; onClose: () => void }) {
+  const [url, setUrl] = useState(item?.url ?? "");
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [note, setNote] = useState(item?.note ?? "");
+  const [looking, setLooking] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const norm = (u: string) => (u.trim() && !/^[a-z]+:/i.test(u.trim()) ? "https://" + u.trim() : u.trim());
+  const lookup = async (u: string) => {
+    if (title.trim() || !youtubeId(norm(u))) return;
+    setLooking(true);
+    const t = await fetchYoutubeTitle(norm(u));
+    setLooking(false);
+    if (t) setTitle((cur) => cur || t);
+  };
+  return (
+    <Modal title={topic.name} onClose={onClose}>
+      <div className="small muted" style={{ marginTop: -6 }}>{rating} · {section}</div>
+      <form className="fields" onSubmit={(e) => {
+        e.preventDefault();
+        const u = norm(url);
+        if (!u) return;
+        const fields = { url: u, title: title.trim() || topic.name, ratings: [rating], topic: section, slot: topic.key, note: note.trim() || undefined };
+        if (item?.rec) put("resources", { ...item.rec, ...fields });
+        else create<Resource>("resources", fields);
+        onClose();
+      }}>
+        <label className="f full">YouTube link
+          <input autoFocus={!item} required value={url} placeholder="Paste the video link" onChange={(e) => setUrl(e.target.value)} onBlur={(e) => lookup(e.target.value)} />
+        </label>
+        <label className="f full">Title{looking ? " (looking up…)" : ""}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={topic.name} />
+        </label>
+        <label className="f full">Note (optional)
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Watch the first 8 minutes" />
+        </label>
+        <div className="row full">
+          {item?.rec && (confirmDel
+            ? <><button type="button" className="btn danger sm" onClick={() => { remove("resources", item.rec!.id); onClose(); }}>Yes, remove</button><button type="button" className="btn sm" onClick={() => setConfirmDel(false)}>Keep</button></>
+            : <button type="button" className="btn danger sm" onClick={() => setConfirmDel(true)}>Remove</button>)}
           <span className="spacer" />
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn primary">Save</button>

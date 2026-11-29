@@ -1045,3 +1045,19 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .ring-tile .rt-text span { font-size: 12px; color: var(--muted); }
 @media (min-width: 900px) { .ovgrid > .ov-rings .rt-text { align-items: flex-start; } .ovgrid > .ov-rings .rt-text b { margin-top: 0; } }
 .ring-tile { align-items: center; }
+
+/* Resources → Course */
+.coursehead { gap: 8px; }
+.coursesec .fb { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.ctopic { padding: 8px 0; border-bottom: .5px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.ctopic:last-child { border-bottom: 0; }
+.ctopic-h { display: flex; align-items: center; gap: 10px; }
+.ctopic-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fill); color: var(--muted); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.ctopic.has .ctopic-n { background: var(--good-soft); color: var(--good); }
+.ctopic-t { flex: 1; min-width: 0; font-size: 15px; }
+.ctopic:not(.has) .ctopic-t { color: var(--muted); }
+.cvid { display: flex; align-items: center; gap: 10px; margin-left: 32px; padding: 6px; border-radius: 12px; background: var(--fill); text-decoration: none; color: var(--ink); }
+.cvid img, .cvid-link { flex: none; width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--line); display: grid; place-items: center; }
+.cvid-t { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; gap: 2px; }
+.cvid-t small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.cvid-edit { flex: none; width: 32px; height: 32px; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
