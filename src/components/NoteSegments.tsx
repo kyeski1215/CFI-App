@@ -22,7 +22,8 @@ const IFR_GROUPS: Group[] = [
   { h: "After landing", items: ["Shutdown", "Overall"] },
 ];
 export const SEG_PRESETS = [...VFR_GROUPS, ...IFR_GROUPS].flatMap((g) => g.items);
-const DEFAULT = ["Engine start", "Taxi", "Departure · Class D", "Landing 1", "Overall"];
+const DEFAULT = ["Engine start", "Taxi", "Departure · Class D", "Approach & landing 1", "Overall"];
+const APLD = "Approach & landing";
 const DEFAULT_IFR = ["Clearance", "Departure procedure", "Approach 1", "Overall"];
 const TPL = "cfi.v1.segtpl";
 const isIfr = (goal?: string) => goal === "Instrument" || goal === "CFII";
@@ -38,7 +39,7 @@ const rememberApt = (a: string) => {
 };
 
 /** "Approach 2", "Landing 3" → ["Approach", 2]. */
-const numbered = (label: string) => { const m = label.match(/^(Approach|Landing) (\d+)\b/); return m ? ([m[1], +m[2]] as const) : null; };
+const numbered = (label: string) => { const m = label.match(/^(Approach & landing|Approach|Landing) (\d+)\b/); return m ? ([m[1], +m[2]] as const) : null; };
 const nextNum = (segs: NoteSeg[], kind: string) => Math.max(0, ...segs.map((g) => numbered(g.label)).filter((n) => n?.[0] === kind).map((n) => n![1])) + 1;
 /** "Approach 2 – ILS 03 · KOGD" */
 const apLabel = (n: number, ap: NonNullable<NoteSeg["ap"]>) =>
@@ -55,6 +56,8 @@ export function startSegs(goal?: string): NoteSeg[] {
     const t = JSON.parse(localStorage.getItem(TPL + (isIfr(goal) ? ".ifr" : "")) ?? "null");
     if (Array.isArray(t) && t.length) labels = t;
   } catch { /* first use */ }
+  // Private-style flights use one "Approach & landing" section instead of separate approaches and landings.
+  if (!isIfr(goal)) labels = [...new Set(labels.filter((l) => !/^Approach \d+$/.test(l)).map((l) => (/^Landing \d+$/.test(l) ? APLD + " 1" : l)))];
   return labels.map((label) => ({ id: newId(), label, text: "" }));
 }
 /** Remember which sections this flight used, for the next one. */
@@ -85,7 +88,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
 
   const add = (preset: string) => {
     let label = preset;
-    if (preset === "Approach" || preset === "Landing") label = `${preset} ${nextNum(segs, preset)}`;
+    if (preset === "Approach" || preset === "Landing" || preset === APLD) label = `${preset} ${nextNum(segs, preset)}`;
     if (preset === "Custom") label = "";
     const g: NoteSeg = { id: newId(), label, text: "" };
     // Approach n goes just before Landing n and Landing n just after Approach n; anything else goes before "Overall" so it stays last.
@@ -115,7 +118,7 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
           onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)} />
       ))}
       <div className="segadd">
-        {(["Approach", "Landing"] as const).map((p) => (
+        {(ifr ? ["Approach", "Landing"] : [APLD]).map((p) => (
           <button key={p} type="button" className="addbtn pri" onClick={() => add(p)}>+ {p} {nextNum(segs, p)}</button>
         ))}
         <button type="button" className="addbtn ghost" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ More sections"}</button>
