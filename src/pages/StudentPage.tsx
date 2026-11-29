@@ -685,8 +685,9 @@ function WrapUp({ s, id, update, onClose }: { s: Student; id: string; update: (p
   const groundChecklist = e.kind === "ground" && guideFor(s)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground"));
   return (
     <Modal title="Wrap up" onClose={onClose}>
-      <div className="small muted" style={{ marginTop: -6 }}>{fmtDate(e.date)} · {e.kind === "ground" ? "Ground" : e.tail || "Flight"}{e.hrs ? ` · ${e.hrs} hr` : ""} · saved to the log</div>
+      <div className="small muted" style={{ marginTop: -6 }}>{fmtDate(e.date)} · {e.kind === "ground" ? "Ground" : e.tail || "Flight"} · saved to the log</div>
       <div className="fields">
+        <label className="f">Hours<input inputMode="decimal" value={e.hrs ?? ""} onChange={(ev) => set({ hrs: ev.target.value })} /></label>
         <label className="f full">Lesson<input value={e.lesson ?? ""} placeholder="e.g. Pattern & Normal Landings" onChange={(ev) => set({ lesson: ev.target.value })} /></label>
         {!groundChecklist && <SyllabusGrader s={s} e={e} set={set} onGrade={onGrade} />}
         {e.kind === "flight" && <MoreFields e={e} set={set} />}
@@ -845,7 +846,6 @@ function EntryForm({ e, student, title, onChange, primary, remove, note, onGrade
         {e.kind === "flight" && (
           <>
             <TailPicker student={student} value={e.tail ?? ""} onChange={(tail) => set({ tail })} />
-            <label className="f">Hours<input inputMode="decimal" value={e.hrs ?? ""} onChange={(ev) => set({ hrs: ev.target.value })} /></label>
           </>
         )}
         {onGrade && e.kind === "ground" && guideFor(student)?.some((sec) => sec.items.some((it) => pplDetail(it[0])?.kind === "ground")) && (
