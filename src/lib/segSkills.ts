@@ -38,7 +38,9 @@ const RANK: Record<SegRating, number> = { S: 1, W: 2, U: 3 };
  * sections map to the same skill (Approach & landing 1 and 2), the weaker rating wins.
  */
 export function ratingsWithSegs(existing: LogEntry["ratings"], segs: NoteSeg[]): LogEntry["ratings"] {
-  const out = { ...(existing ?? {}) };
+  // Once any section is rated, the sections are the whole story for this lesson (this also drops stale
+  // ratings from an older section-to-skill mapping). Lessons rated the old way keep their ratings.
+  const out = segs.some((g) => g.r) ? {} : { ...(existing ?? {}) };
   const worst: Record<string, SegRating> = {};
   for (const g of segs) {
     const k = segSkill(g);
