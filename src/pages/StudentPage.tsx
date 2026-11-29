@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Avatar, BackLink, Bar, IconChip, Modal, useCopy, useToast } from "../components/ui";
 import LessonExtras from "../components/LessonExtras";
-import { mockSummary, skillSummary, type SkillStat } from "../lib/skills";
+import { mockSummary, skillSummary } from "../lib/skills";
 import { claudePrompt, firstName, smsHref, studentText, type TextMode } from "../lib/studentText";
 import BriefingCard from "../components/BriefingCard";
 import StudentActivityCard from "../components/StudentActivityCard";
@@ -211,12 +211,17 @@ function Select({ s, update, k, label, opts }: P & { k: keyof Student; label: st
   );
 }
 
+// The Overview is a dashboard, not an article: a hero card for the next lesson, three progress rings,
+// the last flight at a glance, focus chips, and the rest folded into sheets or a Details row.
 function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goTo: (t: Tab) => void }) {
   const [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState<"brief" | "syllabus" | "hours" | null>(null);
+  const [recording, setRecording] = useState(false);
   const rides = useCollection<Ride>("rides");
   const copy = useCopy();
   if (editing) return <ProfileEditor s={s} update={update} onDelete={onDelete} onDone={() => setEditing(false)} />;
 
+  const first = firstName(s.name);
   const last = [...(s.log ?? [])].filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date))[0];
   const plan = guideFor(s);
   const prog = guideProgress(s);
@@ -224,6 +229,17 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
   const covered = (s.covered ?? []).filter((t) => topics.includes(t)).length;
   const lastMock = rides.filter((r) => r.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date))[0];
   const brief = buildBriefing(s);
+  const hp = hoursProgress(s);
+  // The stage the next lesson is in (or the first unfinished one).
+  const stageSec = plan?.find((sec) => sec.items.some((it) => it[0] === prog.nextItem?.item[0]) && sec.id === prog.nextItem?.sec.id)
+    ?? plan?.find((sec) => sec.items.some((it) => !s.guide?.[guideKey(sec.id, it[0])]));
+  const stageDone = stageSec ? stageSec.items.filter((it) => s.guide?.[guideKey(stageSec.id, it[0])]).length : 0;
+  const sk = skillSummary(s);
+  const mock = mockSummary(rides, s.id);
+  const focusWork = [...sk.needsWork.map((x) => x.skill), ...(mock?.weak ?? []).map((w) => w.topic)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const focusGood = sk.strengths.map((x) => x.skill).slice(0, 6);
+  const hasCheckrides = (s.checkrides ?? []).length > 0 || ["Checkride ready", "Stage check"].includes(s.status);
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
   return (
     <>
@@ -234,17 +250,117 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
         </button>
       )}
 
+      {/* 1. Up next */}
+      <section className="card ov-next">
+        <div className="ov-k">Up next{brief?.stage ? ` · ${brief.stage.replace(/^Stage \d+ · /, "")}` : ""}</div>
+        <div className="ov-title">{brief?.title || s.nextLesson || prog.next || "Nothing planned yet"}</div>
+        {brief?.scenario && <div className="ov-sub">{brief.scenario}</div>}
+        {brief && brief.objectives.length > 0 && (
+          <ul className="ov-points">{brief.objectives.slice(0, 3).map((o) => <li key={o.text}>{o.text}</li>)}</ul>
+        )}
+        {brief?.groundFirst && brief.groundFirst.length > 0 && (
+          <div className="ov-chips">{brief.groundFirst.map((g) => <span key={g.code} className={"pill " + (g.done ? "p-good" : "p-mute")}>{g.done ? "✓ " : ""}{g.code} {g.name}</span>)}</div>
+        )}
+        {s.nextLesson && brief?.title !== s.nextLesson && <div className="ov-note">Your note: {s.nextLesson}</div>}
+        {brief && (
+          <div className="row ov-actions">
+            <button className="btn sm" onClick={() => setSheet("brief")}>Full brief</button>
+            <button className="btn primary sm" onClick={() => copy(briefingText(brief, first), "Briefing copied")}>Send to {first}</button>
+          </div>
+        )}
+      </section>
 
-      <section className="card">
-        <div className="row">
-          <h3><IconChip icon="chart" tone="green" />Training progress</h3>
-          <span className="spacer" />
-          <button className="btn ghost sm" onClick={() => goTo("Syllabus")}>Open syllabus →</button>
+      {/* 2. Progress rings */}
+      <section className="ov-rings">
+        <button className="ring-tile" onClick={() => setSheet("syllabus")}>
+          <Ring value={plan ? pct(prog.done, prog.total) : pct(covered, topics.length)} />
+          <b>Syllabus</b><span>{plan ? `${prog.done} of ${prog.total}` : `${covered} of ${topics.length}`}</span>
+        </button>
+        {hp && (
+          <button className="ring-tile" onClick={() => setSheet("hours")}>
+            <Ring value={Math.round((hp.rows.reduce((a, r) => a + (r.met ? 1 : r.req.unit === "flag" ? 0 : Math.min(1, r.have / (r.req.need || 1))), 0) / (hp.rows.length || 1)) * 100)} />
+            <b>Hours</b><span>{hp.met} of {hp.total} met</span>
+          </button>
+        )}
+        {stageSec && (
+          <button className="ring-tile" onClick={() => goTo("Syllabus")}>
+            <Ring value={pct(stageDone, stageSec.items.length)} />
+            <b className="clamp1">{stageSec.n.replace(/^Stage \d+ · /, "")}</b><span>{stageDone} of {stageSec.items.length}</span>
+          </button>
+        )}
+      </section>
+
+      {/* 3. Last flight */}
+      {last && (
+        <button className="card ov-last" onClick={() => goTo("Log")}>
+          <div className="row">
+            <span className="ov-k">Last {last.kind === "ground" ? "ground lesson" : "flight"}</span>
+            <span className="spacer" />
+            <span className="small muted">{[fmtDate(last.date), last.kind === "flight" ? last.tail : "", last.hrs && last.hrs + " hr"].filter(Boolean).join(" · ")}</span>
+          </div>
+          {last.lesson && <b className="ov-lesson">{last.lesson}</b>}
+          {last.segs?.some((g) => g.r) ? (
+            <div className="ov-chips">
+              {last.segs.filter((g) => g.r).map((g) => <span key={g.id} className={"pill " + (g.r === "S" ? "p-good" : g.r === "W" ? "p-warn" : "p-bad")}>{g.label}</span>)}
+            </div>
+          ) : last.notes ? <p className="ov-sub clamp2">{last.notes}</p> : null}
+        </button>
+      )}
+
+      {/* 4. Focus */}
+      {(focusWork.length > 0 || focusGood.length > 0) && (
+        <section className="card ov-focus">
+          {focusWork.length > 0 && <>
+            <div className="ov-k">Work on</div>
+            <div className="ov-chips">{focusWork.map((x) => <span key={x} className="pill p-warn">{x}</span>)}</div>
+          </>}
+          {focusGood.length > 0 && <>
+            <div className="ov-k">Strong</div>
+            <div className="ov-chips">{focusGood.map((x) => <span key={x} className="pill p-good">{x}</span>)}</div>
+          </>}
+        </section>
+      )}
+
+      {/* 5. From the student (only when they use their side) */}
+      <StudentActivityCard s={s} />
+      {hasCheckrides && <CheckridesCard s={s} />}
+
+      {/* 6. Details */}
+      <details className="fold ov-details">
+        <summary><span className="ft">Details</span><span className="small muted clamp1">{[s.aircraft, s.course, s.contact].filter(Boolean).join(" · ") || "Profile, contact, notes"}</span></summary>
+        <div className="fb">
+          <dl className="facts">
+            <div><dt>Aircraft</dt><dd>{s.aircraft || "—"}</dd></div>
+            <div><dt>Stage</dt><dd>{s.stage || "—"}</dd></div>
+            <div><dt>Course</dt><dd>{s.course || "—"}</dd></div>
+            <div><dt>Phone</dt><dd>{s.contact ? <a href={"tel:" + s.contact}>{s.contact}</a> : "—"}</dd></div>
+            <div><dt>Email</dt><dd className="wrap">{s.email || "—"}</dd></div>
+            {s.coInstructors && <div><dt>Other instructors</dt><dd>{s.coInstructors}</dd></div>}
+            {lastMock && <div><dt>Last mock</dt><dd><Link to={"/mocks/" + lastMock.id}>{fmtDate(lastMock.date)} · {BANKS[lastMock.bank]?.short ?? lastMock.bank}{lastMock.result ? " · " + lastMock.result : ""}</Link></dd></div>}
+          </dl>
+          {s.notes && <p className="small" style={{ margin: 0 }}>{s.notes}</p>}
+          {(s.strengths || s.weaknesses) && (
+            <div className="small">
+              {s.strengths && <p style={{ margin: "0 0 6px" }}><b>Your notes, strengths:</b> {s.strengths}</p>}
+              {s.weaknesses && <p style={{ margin: 0 }}><b>Your notes, needs work:</b> {s.weaknesses}</p>}
+            </div>
+          )}
+          <div className="row">
+            <button className="btn sm" onClick={() => setEditing(true)}>Edit profile</button>
+            {!hasCheckrides && <button className="btn ghost sm" onClick={() => setRecording(true)}>Record a checkride</button>}
+          </div>
         </div>
-        {plan ? (
-          <>
-            <div className="row small"><span>{prog.done} of {prog.total} plan items</span><span className="spacer" /><span className="mono">{prog.total ? Math.round((prog.done / prog.total) * 100) : 0}%</span></div>
-            <Bar value={prog.done} total={prog.total} />
+      </details>
+
+      {sheet === "brief" && brief && (
+        <Modal title="Next lesson brief" onClose={() => setSheet(null)}>
+          <BriefingCard b={brief} />
+          <div className="row"><span className="spacer" /><button className="btn primary" onClick={() => copy(briefingText(brief, first), "Briefing copied")}>Send to {first}</button></div>
+        </Modal>
+      )}
+      {sheet === "syllabus" && (
+        <Modal title="Syllabus progress" onClose={() => setSheet(null)}>
+          {plan ? (
             <div className="stagebars">
               {plan.map((sec) => {
                 const n = sec.items.filter((it) => s.guide?.[guideKey(sec.id, it[0])]).length;
@@ -256,58 +372,31 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
                 );
               })}
             </div>
-          </>
-        ) : (
-          <>
-            <div className="row small"><span>{covered} of {topics.length} maneuvers & topics</span></div>
-            <Bar value={covered} total={topics.length} />
-          </>
-        )}
-        <div className="nextup">
-          <span className="kv">Next lesson</span>
-          <b>{s.nextLesson || prog.next || "Not set"}</b>
-        </div>
-      </section>
-
-      <HoursCard s={s} update={update} />
-
-      <CheckridesCard s={s} />
-
-      <StudentActivityCard s={s} />
-
-      {brief && (
-        <BriefingCard b={brief} actions={<button className="btn ghost sm" onClick={() => copy(briefingText(brief, firstName(s.name)), "Briefing copied")}>Copy for {firstName(s.name)}</button>} />
+          ) : <div className="small">{covered} of {topics.length} maneuvers & topics</div>}
+          <div className="row"><span className="spacer" /><button className="btn primary" onClick={() => { setSheet(null); goTo("Syllabus"); }}>Open syllabus</button></div>
+        </Modal>
       )}
-
-      <section className="card">
-        <div className="row">
-          <h3><IconChip icon="log" tone="purple" />Last lesson</h3>
-          <span className="spacer" />
-          <button className="btn ghost sm" onClick={() => goTo("Log")}>Full log →</button>
-        </div>
-        {last ? <LastLesson e={last} /> : <div className="muted small">Nothing logged yet.</div>}
-      </section>
-
-      <StrengthsCard s={s} goTo={goTo} />
-
-      <section className="card">
-        <div className="row">
-          <h3>Profile</h3>
-          <span className="spacer" />
-          <button className="btn sm" onClick={() => setEditing(true)}>Edit profile</button>
-        </div>
-        <dl className="facts">
-          <div><dt>Aircraft</dt><dd>{s.aircraft || "—"}</dd></div>
-          <div><dt>Stage</dt><dd>{s.stage || "—"}</dd></div>
-          <div><dt>Course</dt><dd>{s.course || "—"}</dd></div>
-          <div><dt>Phone</dt><dd>{s.contact ? <a href={"tel:" + s.contact}>{s.contact}</a> : "—"}</dd></div>
-          <div><dt>Email</dt><dd className="wrap">{s.email || "—"}</dd></div>
-          {s.coInstructors && <div><dt>Other instructors</dt><dd>{s.coInstructors}</dd></div>}
-          {lastMock && <div><dt>Last mock</dt><dd><Link to={"/mocks/" + lastMock.id}>{fmtDate(lastMock.date)} · {BANKS[lastMock.bank]?.short ?? lastMock.bank}{lastMock.result ? " · " + lastMock.result : ""}</Link></dd></div>}
-        </dl>
-        {s.notes && <p className="small clamp3" style={{ margin: 0 }}>{s.notes}</p>}
-      </section>
+      {sheet === "hours" && (
+        <Modal title="Hours toward checkride" onClose={() => setSheet(null)}>
+          <HoursCard s={s} update={update} bare />
+        </Modal>
+      )}
+      {recording && <CheckrideModal students={[s]} initial={s} onClose={() => setRecording(false)} />}
     </>
+  );
+}
+
+/** A small progress ring. */
+function Ring({ value }: { value: number }) {
+  const r = 22, c = 2 * Math.PI * r;
+  return (
+    <span className="ring" aria-hidden="true">
+      <svg viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r={r} className="ring-bg" />
+        <circle cx="28" cy="28" r={r} className="ring-fg" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(100, value) / 100)} />
+      </svg>
+      <i>{value}%</i>
+    </span>
   );
 }
 
@@ -390,7 +479,7 @@ function RatingChips({ ratings }: { ratings?: Record<string, "good" | "work"> })
   );
 }
 
-function HoursCard({ s, update }: P) {
+function HoursCard({ s, update, bare }: P & { bare?: boolean }) {
   const [edit, setEdit] = useState(false);
   const hp = hoursProgress(s);
   if (!hp) return null;
@@ -398,8 +487,8 @@ function HoursCard({ s, update }: P) {
   return (
     <section className="card">
       <div className="row">
-        <h3><IconChip icon="clock" tone="green" />Hours toward checkride</h3>
-        <span className="spacer" />
+        {!bare && <h3><IconChip icon="clock" tone="green" />Hours toward checkride</h3>}
+        {!bare && <span className="spacer" />}
         <span className={"pill " + (hp.met === hp.total ? "p-good" : "p-mute")}>{hp.met}/{hp.total} met</span>
         <button className="btn ghost sm" onClick={() => setEdit(!edit)}>{edit ? "Done" : "Add other time"}</button>
       </div>
@@ -431,77 +520,6 @@ function HoursCard({ s, update }: P) {
         ))}
       </div>
     </section>
-  );
-}
-
-function StrengthsCard({ s, goTo }: { s: Student; goTo: (t: Tab) => void }) {
-  const rides = useCollection<Ride>("rides");
-  const sk = skillSummary(s);
-  const mock = mockSummary(rides, s.id);
-  const evid = (x: SkillStat) => x.latest === "work" ? `✗ ${fmtDate(x.lastDate)}` : `✓ ${x.good} of last ${x.good + x.work}`;
-  const empty = !sk.ratedLessons && !mock;
-  return (
-    <section className="card">
-      <div className="row">
-        <h3><IconChip icon="star" tone="orange" />Strengths & needs work</h3>
-        <span className="spacer" />
-        <span className="small muted">{sk.ratedLessons ? `From ${sk.ratedLessons} rated lesson${sk.ratedLessons === 1 ? "" : "s"}` : ""}</span>
-      </div>
-      {empty && (
-        <div className="small muted">
-          Fills in from the Satisfactory / Work on / Unsatisfactory ratings on each part of a logged flight, plus mock checkride grades.
-          <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => goTo("Log")}>Go to the log</button></div>
-        </div>
-      )}
-      {sk.ratedLessons > 0 && (
-        <div className="sw">
-          <div>
-            <span className="kv">Strengths</span>
-            {sk.strengths.length ? sk.strengths.slice(0, 6).map((x) => <div key={x.skill} className="skrow good"><span>{x.skill}</span><span className="mono">{evid(x)}</span></div>) : <span className="small muted">None consistent yet</span>}
-            {sk.improving.length > 0 && <>
-              <span className="kv" style={{ marginTop: 6 }}>Improving</span>
-              {sk.improving.slice(0, 4).map((x) => <div key={x.skill} className="skrow imp"><span>{x.skill}</span><span className="mono">✓ {fmtDate(x.lastDate)}, ✗ before</span></div>)}
-            </>}
-          </div>
-          <div>
-            <span className="kv">Needs work</span>
-            {sk.needsWork.length ? sk.needsWork.slice(0, 6).map((x) => <div key={x.skill} className="skrow work"><span>{x.skill}</span><span className="mono">{evid(x)}{x.work > 1 ? ` · ${x.work}×` : ""}</span></div>) : <span className="small muted">Nothing marked ✗ on the latest lessons</span>}
-          </div>
-        </div>
-      )}
-      {mock && (mock.weak.length > 0 || mock.solid.length > 0) && (
-        <div className="mocksum">
-          <span className="kv">From the {mock.bankShort} mock {fmtDate(mock.ride.date)} · <Link to={"/mocks/" + mock.ride.id}>open</Link></span>
-          {mock.weak.length > 0 && <div className="small"><b>Weak:</b> {mock.weak.map((w) => `${w.topic} (${[w.u && w.u + " U", w.w && w.w + " W"].filter(Boolean).join(", ")})`).join(" · ")}</div>}
-          {mock.solid.length > 0 && <div className="small"><b>Solid:</b> {mock.solid.map((x) => x.topic).join(" · ")}</div>}
-        </div>
-      )}
-      {(s.strengths || s.weaknesses) && (
-        <details className="fold sub">
-          <summary><span className="ft small">Your written notes</span></summary>
-          <div className="fb small">
-            {s.strengths && <p style={{ margin: "0 0 6px" }}><b>Strengths:</b> {s.strengths}</p>}
-            {s.weaknesses && <p style={{ margin: 0 }}><b>Needs work:</b> {s.weaknesses}</p>}
-          </div>
-        </details>
-      )}
-    </section>
-  );
-}
-
-function LastLesson({ e }: { e: LogEntry }) {
-  const [more, setMore] = useState(false);
-  const facts = [fmtDate(e.date), e.kind === "ground" ? "Ground" : e.tail, e.hrs && e.hrs + " hr", e.night && e.night + " night",
-    (e.ldgDay || e.ldgNight) && `${e.ldgDay || 0}/${e.ldgNight || 0} ldg`].filter(Boolean);
-  const long = (e.notes ?? "").length > 220 || (e.segs?.filter((g) => g.text.trim()).length ?? 0) > 3;
-  return (
-    <div className="lastlesson">
-      <div className="mono small muted">{facts.join(" · ")}</div>
-      {e.lesson && <b>{e.lesson}</b>}
-      <SegNotes e={e} clamp={!more} />
-      {long && <button className="linkbtn" onClick={() => setMore(!more)}>{more ? "Show less" : "Show more"}</button>}
-      {e.regs && <div className="regs">{e.regs}</div>}
-    </div>
   );
 }
 
