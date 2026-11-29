@@ -7,14 +7,15 @@ export const SEG_RATING_LABEL: Record<SegRating, string> = { S: "Satisfactory", 
 
 const MAP: Record<string, string> = {
   // private-style flights
-  Preflight: "Preflight", "Engine start": "Checklist usage", Taxi: "Taxi", "Run-up": "Run-up", Takeoff: "Normal takeoff",
-  "Departure · Class D": "Towered radio calls", "Departure · untowered": "Untowered radio calls",
+  // Only sections that are one specific skill map to it. Phases of flight (Engine start, Departure · Class D,
+  // Arrival, Shutdown…) cover many things, so they count as themselves and never pull in another skill's
+  // coaching tip (a departure note about bugging altitude isn't about radio calls).
+  Preflight: "Preflight", Taxi: "Taxi", "Run-up": "Run-up", Takeoff: "Normal takeoff",
   "Slow flight": "Slow flight", Stalls: "Stalls", "Steep turns": "Steep turns", "Ground reference": "Ground reference",
-  Emergencies: "Emergency procedures", Navigation: "Navigation", Airwork: "Airwork",
-  "Arrival · Class D": "Towered radio calls · Pattern", "Arrival · untowered": "Untowered radio calls · Pattern",
-  Pattern: "Traffic pattern", "Approach & landing": "Normal landing", Landing: "Normal landing", Shutdown: "Checklist usage",
+  Emergencies: "Emergency procedures",
+  Pattern: "Traffic pattern", "Approach & landing": "Normal landing", Landing: "Normal landing",
   // instrument flights
-  Clearance: "Clearances & copying", "Departure procedure": "Departure procedures", "En route": "Intercepting & tracking courses",
+  Clearance: "Clearances & copying", "Departure procedure": "Departure procedures",
   Holding: "Holding (entries & timing)", "Unusual attitudes": "Unusual attitude recovery", "Partial panel": "Partial panel",
   "Lost comms": "Lost communications", "Missed approach": "Missed approaches", "Circle to land": "Circling approaches",
 };
