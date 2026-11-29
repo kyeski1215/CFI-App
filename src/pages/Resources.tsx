@@ -286,10 +286,13 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
       {outline.sections.map((sec) => {
         const n = sec.topics.filter((t) => bySlot.has(t.key)).length;
         const shown = editable ? sec.topics : sec.topics.filter((t) => bySlot.has(t.key));
-        if (!shown.length) return null;
+        // One more slot per section, after its topics: a video that reviews the whole section.
+        const review: OutlineTopic = { key: `${sec.key}._review`, name: `Review: all of ${sec.name}` };
+        const reviewVids = bySlot.get(review.key) ?? [];
+        if (!shown.length && !reviewVids.length) return null;
         return (
           <details key={sec.key} className="fold coursesec">
-            <summary><span className="ft">{sec.name}</span><span className="mono small muted">{n}/{sec.topics.length}</span></summary>
+            <summary><span className="ft">{sec.name}</span><span className="mono small muted">{reviewVids.length ? "↻ " : ""}{n}/{sec.topics.length}</span></summary>
             <div className="fb">
               {shown.map((t, ti) => {
                 const vids = bySlot.get(t.key) ?? [];
@@ -310,6 +313,22 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
                   </div>
                 );
               })}
+              {(editable || reviewVids.length > 0) && (
+                <div className={"ctopic creview" + (reviewVids.length ? " has" : "")}>
+                  <div className="ctopic-h">
+                    <span className="ctopic-n" aria-hidden="true">↻</span>
+                    <span className="ctopic-t"><b>Section review</b><small>One video that covers all of {sec.name}, to watch after the topics</small></span>
+                    {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: review, section: sec.name })}>{reviewVids.length ? "+ Another" : "+ Add video"}</button>}
+                  </div>
+                  {reviewVids.map((v) => (
+                    <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
+                      {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link">↗</span>}
+                      <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
+                      {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: review, section: sec.name, item: v }); }}>✎</button>}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           </details>
         );
