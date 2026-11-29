@@ -939,5 +939,10 @@ button.lrow { width: 100%; border: 0; background: none; font: inherit; color: in
 .segs .seggrip { flex: none; width: 26px; height: 30px; margin-left: -6px; padding: 0; border: 0; background: none; color: var(--muted); opacity: .6; cursor: grab; touch-action: none; display: grid; place-items: center; }
 .segs .seggrip svg { width: 18px; height: 18px; }
 .segs .seggrip:active { cursor: grabbing; opacity: 1; }
-.seg.shifting { transition: transform .18s ease; }
-.seg.lifted { position: relative; z-index: 5; box-shadow: 0 10px 28px rgba(0,0,0,.18); transition: none; }
+.segswipe { border-radius: 12px; overflow: hidden; }
+.segswipe .swipedel { border-radius: 0 12px 12px 0; }
+.segswipe .swipefront { background: transparent; }
+.segswipe.shifting { transition: transform .18s ease; }
+.segswipe.lifted { position: relative; z-index: 5; overflow: visible; transition: none; }
+.segswipe.lifted .seg { box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.segswipe.lifted .swipedel { visibility: hidden; }

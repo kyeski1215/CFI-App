@@ -5,7 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 const W = 88; // width of the Delete button
 let closeOpen: (() => void) | null = null;
 
-export default function SwipeRow({ children, onDelete, label = "Delete" }: { children: ReactNode; onDelete: () => void; label?: string }) {
+export default function SwipeRow({ children, onDelete, label = "Delete", className, style, outerRef }: {
+  children: ReactNode; onDelete: () => void; label?: string;
+  className?: string; style?: React.CSSProperties; outerRef?: (el: HTMLDivElement | null) => void;
+}) {
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState(false);
   const start = useRef<{ x: number; y: number; base: number; dir?: "h" | "v" } | null>(null);
@@ -16,6 +19,8 @@ export default function SwipeRow({ children, onDelete, label = "Delete" }: { chi
 
   const onStart = (e: React.TouchEvent) => {
     if (closeOpen && closeOpen !== close) { closeOpen(); closeOpen = null; }
+    // Controls that handle their own drags (like a reorder grip) opt out with data-noswipe.
+    if ((e.target as Element).closest("[data-noswipe]")) { start.current = null; return; }
     const t = e.touches[0];
     start.current = { x: t.clientX, y: t.clientY, base: x };
     moved.current = false;
@@ -47,7 +52,7 @@ export default function SwipeRow({ children, onDelete, label = "Delete" }: { chi
   };
 
   return (
-    <div className="swiperow">
+    <div ref={outerRef} className={"swiperow" + (className ? " " + className : "")} style={style}>
       <button type="button" className="swipedel" aria-label={label} tabIndex={x ? 0 : -1} onClick={() => { close(); onDelete(); }}>{label}</button>
       <div
         className={"swipefront" + (drag ? " dragging" : "")}

@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { newId } from "../lib/store";
 import type { LogEntry, NoteSeg } from "../lib/types";
+import SwipeRow from "./SwipeRow";
+import { useToast } from "./ui";
 import { SEG_RATING_LABEL, ratingsWithSegs, segSkill, type SegRating } from "../lib/segSkills";
 
 /** Sections you can add, grouped by phase of flight. "Approach" and "Landing" are numbered (Approach 1, 2…). */
@@ -102,7 +104,25 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
     setAdding(false);
   };
   const patch = (id: string, p: Partial<NoteSeg>) => save(segs.map((g) => (g.id === id ? { ...g, ...p } : g)));
-  const drop = (id: string) => save(segs.filter((g) => g.id !== id));
+  // Undo needs the latest sections and the latest setter, not the ones from when the section was deleted.
+  const latest = useRef({ segs, set, e });
+  latest.current = { segs, set, e };
+  const toast = useToast();
+  const drop = (id: string) => {
+    const i = segs.findIndex((g) => g.id === id);
+    const gone = segs[i];
+    save(segs.filter((g) => g.id !== id));
+    if (!gone) return;
+    toast(`Removed ${gone.label || "section"}`, {
+      label: "Undo",
+      run: () => {
+        const { segs: cur, set: put, e: entry } = latest.current;
+        if (cur.some((g) => g.id === gone.id)) return;
+        const n = [...cur.slice(0, i), gone, ...cur.slice(i)];
+        put({ segs: n, notes: composeNotes(n), ratings: ratingsWithSegs(entry.ratings, n) });
+      },
+    });
+  };
   const move = (i: number, d: -1 | 1) => {
     if (i + d < 0 || i + d >= segs.length) return;
     const n = [...segs];
@@ -167,11 +187,14 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
     <div className="full segs">
       <div className="row"><span className="kv">Notes by part of the flight</span><span className="spacer" /><span className="small muted">{filled ? `${filled} of ${segs.length} written` : "Empty ones are skipped"}</span></div>
       {segs.map((g, i) => (
-        <Seg key={g.id} g={g} ifr={ifr} focus={focus} onFocused={() => setFocus(null)}
-          onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)}
-          elRef={(el) => { if (el) els.current.set(g.id, el); else els.current.delete(g.id); }}
-          shift={shift(i)} dragging={drag?.id === g.id} anyDrag={!!drag}
-          grip={{ onPointerDown: (ev) => startDrag(ev, i), onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag }} />
+        <SwipeRow key={g.id} label="Remove" onDelete={() => drop(g.id)}
+          className={"segswipe" + (drag?.id === g.id ? " lifted" : "") + (drag && drag.id !== g.id ? " shifting" : "")}
+          style={shift(i) ? { transform: `translateY(${shift(i)}px)` } : undefined}
+          outerRef={(el) => { if (el) els.current.set(g.id, el); else els.current.delete(g.id); }}>
+          <Seg g={g} ifr={ifr} focus={focus} onFocused={() => setFocus(null)}
+            onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)}
+            grip={{ onPointerDown: (ev) => startDrag(ev, i), onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag }} />
+        </SwipeRow>
       ))}
       <div className="segadd">
         {(ifr ? ["Approach", "Landing"] : [APLD]).map((p) => (
@@ -201,10 +224,10 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
 }
 
 type GripHandlers = Pick<React.DOMAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
-function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, elRef, shift, dragging, anyDrag, grip }: {
+function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, grip }: {
   g: NoteSeg; ifr: boolean; focus: string | null; onFocused: () => void;
   onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void; onDoneAp: () => void;
-  elRef: (el: HTMLDivElement | null) => void; shift: number; dragging: boolean; anyDrag: boolean; grip: GripHandlers;
+  grip: GripHandlers;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const lab = useRef<HTMLInputElement>(null);
@@ -229,10 +252,9 @@ function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, e
   };
   const apts = [...HOME_APTS, ...recentApts()];
   return (
-    <div ref={elRef} className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "") + (dragging ? " lifted" : "") + (anyDrag && !dragging ? " shifting" : "")}
-      style={shift ? { transform: `translateY(${shift}px)` } : undefined}>
+    <div className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "")}>
       <div className="seghead">
-        <button type="button" className="seggrip" aria-label={`Drag to reorder ${g.label || "section"} (or use the arrow keys)`} {...grip}
+        <button type="button" className="seggrip" data-noswipe aria-label={`Drag to reorder ${g.label || "section"} (or use the arrow keys)`} {...grip}
           onKeyDown={(ev) => { if (ev.key === "ArrowUp") { ev.preventDefault(); onMove(-1); } if (ev.key === "ArrowDown") { ev.preventDefault(); onMove(1); } }}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
         </button>
