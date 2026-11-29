@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Icon } from "./components/ui";
 import { useMyCards, useSync } from "./lib/sync";
@@ -57,6 +57,8 @@ export default function App() {
   const side = studentMode ? [...STUDENT_NAV, ...studentMore] : [...MAIN, ...(cards.length ? [{ to: "/me", label: "My training", icon: Icon.roster }] : []), ...SIDE_EXTRA];
   const tabs = studentMode ? [...STUDENT_NAV, { to: "/more", label: "More", icon: Icon.more }] : [...MAIN, { to: "/more", label: "More", icon: Icon.more }];
   const home = studentMode ? "/me" : "/students";
+  // A new page starts at the top (the browser otherwise keeps the last page's scroll position).
+  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   return (
     <div className="app">
       <nav className="sidenav" aria-label="Main">

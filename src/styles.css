@@ -1015,3 +1015,33 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 /* A sheet scrolls on its own and doesn't hand its scroll to the page behind it. */
 .scrim { overscroll-behavior: contain; touch-action: none; }
 .scrim .modal { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+
+/* ---- Computer screens ----
+   Pages read as a centred column instead of a stretched phone layout; the student Overview becomes two
+   columns; tabs and filter chips size to their content instead of spreading edge to edge. */
+.ovgrid { display: flex; flex-direction: column; gap: inherit; gap: 16px; }
+@media (min-width: 900px) {
+  .page { max-width: 860px; padding-top: 28px; padding-left: 32px; padding-right: 32px; }
+  .chips.kindtabs { align-self: flex-start; width: auto; min-width: 320px; }
+  .chips.kindtabs .chip { flex: 1 1 auto; padding-left: 22px; padding-right: 22px; }
+  .chips:not(.kindtabs) { align-self: flex-start; width: auto; }
+  .chips:not(.kindtabs) .chip { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; }
+  input.search { max-width: 360px; }
+  /* Student page */
+  .ovgrid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: start; }
+  .ovgrid > * { grid-column: 1; }
+  .ovgrid > .ov-rings { grid-column: 2; grid-row: 1 / span 6; grid-template-columns: 1fr; }
+  .ovgrid > .ov-rings .ring-tile { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 14px; text-align: left; }
+  .ovgrid > .ov-rings .ring-tile b { margin-top: 0; }
+  .ring-tile .rt-text { display: flex; flex-direction: column; }
+  .ov-title { font-size: 26px; }
+  /* Lists and modals */
+  .modal { border-radius: 16px; margin-bottom: 6vh; }
+  .scrim { align-items: center; }
+}
+.ring-tile .rt-text { display: flex; flex-direction: column; align-items: inherit; gap: 2px; }
+.ring-tile .rt-text b { display: block; font-size: 13px; margin-top: 4px; }
+.ring-tile .rt-text > span { display: block; }
+.ring-tile .rt-text span { font-size: 12px; color: var(--muted); }
+@media (min-width: 900px) { .ovgrid > .ov-rings .rt-text { align-items: flex-start; } .ovgrid > .ov-rings .rt-text b { margin-top: 0; } }
+.ring-tile { align-items: center; }

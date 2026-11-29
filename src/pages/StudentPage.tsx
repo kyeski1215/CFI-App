@@ -242,7 +242,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
   return (
-    <>
+    <div className="ovgrid">
       {s.logDraft && (
         <button className="draftbar" onClick={() => goTo("Log")}>
           <b>Unsaved lesson draft</b>
@@ -274,18 +274,18 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
       <section className="ov-rings">
         <button className="ring-tile" onClick={() => setSheet("syllabus")}>
           <Ring value={plan ? pct(prog.done, prog.total) : pct(covered, topics.length)} />
-          <b>Syllabus</b><span>{plan ? `${prog.done} of ${prog.total}` : `${covered} of ${topics.length}`}</span>
+          <span className="rt-text"><b>Syllabus</b><span>{plan ? `${prog.done} of ${prog.total}` : `${covered} of ${topics.length}`}</span></span>
         </button>
         {hp && (
           <button className="ring-tile" onClick={() => setSheet("hours")}>
             <Ring value={Math.round((hp.rows.reduce((a, r) => a + (r.met ? 1 : r.req.unit === "flag" ? 0 : Math.min(1, r.have / (r.req.need || 1))), 0) / (hp.rows.length || 1)) * 100)} />
-            <b>Hours</b><span>{hp.met} of {hp.total} met</span>
+            <span className="rt-text"><b>Hours</b><span>{hp.met} of {hp.total} met</span></span>
           </button>
         )}
         {stageSec && (
           <button className="ring-tile" onClick={() => goTo("Syllabus")}>
             <Ring value={pct(stageDone, stageSec.items.length)} />
-            <b className="clamp1">{stageSec.n.replace(/^Stage \d+ · /, "")}</b><span>{stageDone} of {stageSec.items.length}</span>
+            <span className="rt-text"><b className="clamp1">{stageSec.n.replace(/^Stage \d+ · /, "")}</b><span>{stageDone} of {stageSec.items.length}</span></span>
           </button>
         )}
       </section>
@@ -382,7 +382,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
         </Modal>
       )}
       {recording && <CheckrideModal students={[s]} initial={s} onClose={() => setRecording(false)} />}
-    </>
+    </div>
   );
 }
 
