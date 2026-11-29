@@ -1,0 +1,328 @@
+{
+ "id": "cfii-syllabus",
+ "rating": "CFII",
+ "title": "Instrument Instructor (CFII) Syllabus",
+ "prefix": "ii",
+ "principles": [
+  "Lessons have names, not numbers. The order shown is the recommended order.",
+  "A lesson is finished when its Done when line is met. If it isn't, the lesson repeats.",
+  "The applicant teaches every lesson from the right seat while you fly under the hood as the student.",
+  "Every task gets a written lesson plan before it's taught.",
+  "The instructor watches outside the whole time the student is under the hood. Collision avoidance is never handed over."
+ ],
+ "runningThrough": [
+  {
+   "id": "lessonplans",
+   "name": "Lesson plans",
+   "detail": "Build instrument lesson plans for every ACS task as the syllabus goes."
+  },
+  {
+   "id": "kt",
+   "name": "Knowledge test",
+   "detail": "FII (instrument instructor) knowledge test taken any time before the mock oral."
+  },
+  {
+   "id": "rightseat",
+   "name": "Right seat",
+   "detail": "Every flight from the right seat, flying approaches and teaching from there."
+  }
+ ],
+ "stages": [
+  {
+   "id": "stage-1",
+   "order": [
+    "IIG1",
+    "ii-s1-right-seat-instruments",
+    "ii-s1-teach-attitude",
+    "IIG2",
+    "ii-s1-stage-check"
+   ],
+   "name": "Teaching Instrument Flying",
+   "summary": "Teaching basic attitude flying, partial panel and the instrument ground subjects from the right seat.",
+   "groundModules": [
+    {
+     "id": "IIG1",
+     "name": "Teaching Attitude Instrument Flying",
+     "due": "Before Right Seat Instrument Flying",
+     "covers": [
+      "How to teach the scan and spot scan errors",
+      "Introducing partial panel and unusual attitudes",
+      "Teaching the G1000 and automation",
+      "Common instrument student errors",
+      "Safety pilot and CFII responsibilities under the hood"
+     ],
+     "sources": [
+      "Instrument Flying Handbook ch. 6",
+      "Aviation Instructor's Handbook ch. 8"
+     ],
+     "oralCheck": [
+      "How do you tell what your student is fixating on?",
+      "How would you introduce unusual attitudes to a student who gets airsick?",
+      "When do you introduce the autopilot to an instrument student?",
+      "Your student keeps losing altitude in turns. What's the cause and the fix?",
+      "Who's responsible for seeing and avoiding while the student is under the hood?"
+     ]
+    },
+    {
+     "id": "IIG2",
+     "name": "Instrument Instructor Responsibilities",
+     "due": "Before Stage 1 Check",
+     "covers": [
+      "Instrument endorsements (AC 61-65): knowledge test, practical test, IPC",
+      "Instrument proficiency checks: what's covered (IPC ACS tasks)",
+      "CFII privileges (61.193) and 61.195(c)",
+      "Logging instrument instruction and approaches",
+      "Recommending for the instrument checkride"
+     ],
+     "sources": [
+      "AC 61-65 (current)",
+      "14 CFR 61.57(d), 61.193, 61.195",
+      "Instrument Rating ACS (the IPC uses its tasks)"
+     ],
+     "oralCheck": [
+      "What tasks are required in an IPC?",
+      "Write me the IPC endorsement.",
+      "What do you have to log when you give instrument instruction?",
+      "When can a student log an approach?",
+      "What would make you not sign off a student for the instrument checkride?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "ii-s1-right-seat-instruments",
+     "name": "Right Seat Instrument Flying",
+     "objective": "Fly holds and approaches to instrument ACS standards from the right seat.",
+     "doneWhen": "Flies a hold and a precision and non-precision approach from the right seat to instrument ACS standards.",
+     "briefing": [
+      "Scan and plates from the right seat",
+      "Avionics setup from the right seat",
+      "Flying while talking"
+     ],
+     "homework": [
+      "IIG1"
+     ],
+     "groundPrereqs": [
+      "IIG1"
+     ]
+    },
+    {
+     "id": "ii-s1-teach-attitude",
+     "name": "Teaching Attitude & Partial Panel",
+     "objective": "The applicant teaches basic attitude flying, partial panel and unusual attitudes.",
+     "doneWhen": "Teaches each from a lesson plan, sets up unusual attitudes safely and diagnoses your scan errors.",
+     "briefing": [
+      "Teaching the scan",
+      "Setting up unusual attitudes safely",
+      "Partial panel teaching"
+     ],
+     "homework": [
+      "Write lesson plans for basic attitude and unusual attitudes"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ii-s1-stage-check",
+     "name": "Stage 1 Check",
+     "objective": "Another CFII watches the applicant teach basic attitude flying and give an oral on instrument instructor responsibilities.",
+     "doneWhen": "Teaches to standard and answers responsibility and endorsement questions correctly.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [
+      "IIG1",
+      "IIG2"
+     ],
+     "checkedBy": "another CFII",
+     "steps": [
+      "Teach basic attitude flying",
+      "Teach an unusual attitude recovery",
+      "Write an IPC endorsement"
+     ]
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-2",
+   "order": [
+    "IIG3",
+    "ii-s2-teach-holding",
+    "ii-s2-teach-approaches",
+    "ii-s2-teach-emergencies",
+    "ii-kt",
+    "ii-gate-mock-oral",
+    "ii-s2-acs-review",
+    "ii-s2-mock-checkride"
+   ],
+   "name": "Teaching Procedures & Approaches",
+   "summary": "Teaching clearances, holding, approaches and emergencies, then checkride prep.",
+   "groundModules": [
+    {
+     "id": "IIG3",
+     "name": "Teaching Procedures & Approaches",
+     "due": "Before Teaching Holding & Approaches",
+     "covers": [
+      "Teaching clearance copying and readbacks",
+      "Teaching holding entries (and why the drawing method works)",
+      "Teaching the approach brief",
+      "Teaching the missed approach",
+      "Common errors on approaches and how to catch them early"
+     ],
+     "sources": [
+      "Instrument Procedures Handbook",
+      "Instrument Flying Handbook ch. 10"
+     ],
+     "oralCheck": [
+      "Teach me how to pick a holding entry.",
+      "How do you teach a student to brief an approach?",
+      "Your student starts the missed late every time. Why, and what do you do?",
+      "How would you teach a circle-to-land?",
+      "When should a student hand fly vs. use the autopilot in training?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "ii-s2-teach-holding",
+     "name": "Teaching Clearances & Holding",
+     "objective": "The applicant teaches clearances, departures and holding.",
+     "doneWhen": "Teaches CRAFT and each holding entry from a lesson plan and catches your errors before they put you in the wrong place.",
+     "briefing": [
+      "Clearances",
+      "Entries",
+      "Wind correction and timing"
+     ],
+     "homework": [
+      "IIG3",
+      "Write lesson plans for holding and clearances"
+     ],
+     "groundPrereqs": [
+      "IIG3"
+     ]
+    },
+    {
+     "id": "ii-s2-teach-approaches",
+     "name": "Teaching Approaches",
+     "objective": "The applicant teaches precision, non-precision and circling approaches and the missed approach.",
+     "doneWhen": "Teaches each approach type from a lesson plan, briefs with the student and corrects deviations before they exceed ACS.",
+     "briefing": [
+      "Approach brief",
+      "Step-downs",
+      "DA vs. MDA",
+      "Missed approach",
+      "Circling"
+     ],
+     "homework": [
+      "Write lesson plans for an ILS, an RNAV and a VOR approach"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ii-s2-teach-emergencies",
+     "name": "Teaching Emergencies & Partial Panel Approaches",
+     "objective": "The applicant teaches lost comms, instrument failures and partial panel approaches.",
+     "doneWhen": "Teaches each scenario realistically and safely and debriefs it well.",
+     "briefing": [
+      "Simulating failures safely",
+      "Lost comms scenarios",
+      "Partial panel approaches"
+     ],
+     "homework": [
+      "Write a lost comms scenario lesson"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ii-s2-acs-review",
+     "name": "ACS Review",
+     "objective": "Teach and fly each ACS task the applicant is weakest on, as many lessons as needed.",
+     "doneWhen": "Every ACS task taught and flown to standard at least once within the last few lessons.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "repeatable": true,
+     "eachFlight": "Pick the 2 or 3 weakest tasks from the last flight and the mock oral.",
+     "requirement": "Counts toward the 3 hr of practical test prep within 2 calendar months (61.39)."
+    },
+    {
+     "id": "ii-s2-mock-checkride",
+     "name": "Mock Checkride",
+     "objective": "A full CFII checkride given by another CFII: oral, lesson plans and flight.",
+     "doneWhen": "Every task taught and flown to standard. Tasks that don't meet it go back to ACS Review for just that task.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "checkedBy": "another CFII",
+     "profile": [
+      "Teach a technical subject on the ground",
+      "Teach a hold",
+      "Teach a precision and a non-precision approach",
+      "Partial panel approach",
+      "Missed approach",
+      "Unusual attitudes"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "id": "ii-gate-mock-oral",
+     "name": "Mock Oral",
+     "detail": "Run the CFII mock oral in the Mocks tab. Weak areas reviewed before the mock checkride."
+    }
+   ],
+   "knowledgeTest": {
+    "id": "ii-kt",
+    "name": "FII knowledge test passed",
+    "timing": "Any time before the mock oral.",
+    "before": "Knowledge test endorsement (61.35(a)(1)).",
+    "after": "Review every missed ACS code with the applicant."
+   }
+  }
+ ],
+ "checklists": [
+  {
+   "after": "stage-2",
+   "id": "pride",
+   "n": "Before the checkride",
+   "note": "Confirm each one before booking the examiner.",
+   "items": [
+    [
+     "kt",
+     "FII knowledge test passed, missed codes reviewed and endorsed"
+    ],
+    [
+     "areas",
+     "Flight training in the instrument areas of operation endorsement (61.183(g), 61.187)"
+    ],
+    [
+     "prep3",
+     "3 hr of practical test prep within 2 calendar months"
+    ],
+    [
+     "e39",
+     "Practical test endorsement (61.39)"
+    ],
+    [
+     "lp",
+     "Lesson plans complete for every task"
+    ],
+    [
+     "cert",
+     "Instrument rating on the pilot certificate (61.183(c))"
+    ],
+    [
+     "8710",
+     "IACRA 8710-1 reviewed and signed"
+    ],
+    [
+     "acft",
+     "Aircraft logbooks tabbed"
+    ],
+    [
+     "ride",
+     "Checkride"
+    ]
+   ]
+  }
+ ]
+}

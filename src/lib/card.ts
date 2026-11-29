@@ -99,7 +99,7 @@ export function buildCard(s: Student, rides: Ride[], instructor?: string, librar
       .slice(0, 40)
       .map((e) => ({ date: e.date, kind: e.kind, tail: e.tail, hrs: e.hrs, lesson: e.lesson, text: e.text, ratings: e.ratings, notes: s.shareNotes ? e.notes : undefined })),
     replies: s.qReplies && Object.keys(s.qReplies).length ? s.qReplies : undefined,
-    oralEdits: s.goal === "Private Pilot" ? groundEdits() : undefined,
+    oralEdits: groundEdits(),
   };
 }
 

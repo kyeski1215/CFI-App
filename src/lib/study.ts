@@ -4,7 +4,7 @@
 import type { Bank } from "./banks";
 import type { StudentCard } from "./card";
 import type { Activity, CardProgress } from "./activity";
-import { PPL } from "./ppl";
+import { MODULE_RE, syllabusGround } from "./ppl";
 import { todayStr } from "./store";
 
 export interface Flash { id: string; q: string; a?: string; ref?: string }
@@ -12,18 +12,15 @@ export interface Deck { id: string; title: string; short?: string; group: "sylla
 
 /** One deck per ground module of the Private Pilot syllabus. Answers aren't written out: the student answers out loud and checks the sources. */
 export function syllabusDecks(goal: string, edits?: StudentCard["oralEdits"]): Deck[] {
-  if (goal !== "Private Pilot") return [];
-  return PPL.stages.flatMap((st) =>
-    st.groundModules.map((orig) => ({ ...orig, ...(edits?.[orig.id] ?? {}) })).map((g) => ({
-      id: "syl-" + g.id,
-      title: g.name,
-      code: g.id === "SOLO-REGS" ? "Regs" : g.id,
-      group: "syllabus" as const,
-      cards: g.oralCheck
-        .filter((q) => !/is the oral check for this module/i.test(q))
-        .map((q) => ({ id: `syl:${g.id}:${simpleId(q)}`, q, ref: (g.sources ?? []).join(" · ") })),
-    })).filter((d) => d.cards.length),
-  );
+  return syllabusGround(goal).map((orig) => ({ ...orig, ...(edits?.[orig.id] ?? {}) })).map((g) => ({
+    id: "syl-" + g.id,
+    title: g.name as string,
+    code: g.id === "SOLO-REGS" ? "Regs" : (g.id as string),
+    group: "syllabus" as const,
+    cards: ((g.oralCheck ?? []) as string[])
+      .filter((q) => !/is the oral check for this module/i.test(q))
+      .map((q) => ({ id: `syl:${g.id}:${simpleId(q)}`, q, ref: ((g.sources ?? []) as string[]).join(" · ") })),
+  })).filter((d) => d.cards.length);
 }
 /** One deck per topic of the checkride oral bank. */
 export function bankDecks(bankId: string, bank: Bank | undefined): Deck[] {
@@ -43,15 +40,15 @@ export function nextLessonModules(c: StudentCard): string[] {
   const ids = new Set<string>();
   for (const g of b?.groundFirst ?? []) if (!g.done) ids.add(g.code === "Regs" ? "SOLO-REGS" : g.code);
   for (const [, txt] of b?.extras.hw ?? []) {
-    const m = txt.match(/\bG(\d+)\b/);
-    if (m) ids.add("G" + m[1]);
+    const m = txt.match(MODULE_RE);
+    if (m) ids.add(m[1]);
     else if (/solo regs/i.test(txt)) ids.add("SOLO-REGS");
   }
   if (!ids.size) {
     // Nothing named: the first ground module in the plan that isn't Proficient yet.
     for (const sec of c.plan ?? [])
       for (const it of sec.items) {
-        const m = it.label.match(/^(G\d+|Regs) — /);
+        const m = it.label.match(/^((?:IIG|IG|CG|FG|G)\d+|Regs) — /);
         if (m && !it.done) return [m[1] === "Regs" ? "SOLO-REGS" : m[1]];
       }
   }

@@ -2,7 +2,7 @@
 import raw from "../data/curriculum.json";
 import { todayStr } from "./store";
 import type { Student } from "./types";
-import { pplDetail, pplSections } from "./ppl";
+import { pplDetail, pplSections, syllabusSections } from "./ppl";
 
 export interface GroundTask {
   t: string;
@@ -91,8 +91,8 @@ export const groundKey = (t: string, item: string) => t + "|" + item;
 
 export function guideFor(s: Student): GuideSection[] | null {
   if (s.goal === "Private Pilot") return [...C.GUIDE.filter((g) => g.id === "enroll" || g.id === "meet"), ...pplSections()];
-  if (s.goal !== "Instrument" && s.goal !== "Commercial") return null;
-  const ir = s.goal === "Instrument";
+  const syl = syllabusSections(s.goal);
+  if (!syl) return null;
   return [
     {
       id: "pdocs",
@@ -122,19 +122,7 @@ export function guideFor(s: Student): GuideSection[] | null {
         ["checkout", "Checked out in the Blitz aircraft they'll fly"],
       ],
     },
-    {
-      id: "pride",
-      n: "Before the checkride",
-      note: "Confirm each one before booking the DPE.",
-      items: [
-        ["kt", "Knowledge test passed (valid 24 calendar months)"],
-        ["exp", ir ? "Aeronautical experience confirmed (61.65)" : "Aeronautical experience confirmed (61.129)"],
-        ["e39", "Practical test endorsement (61.39)"],
-        ["8710", "IACRA 8710-1 reviewed and signed"],
-        ["acft", "Aircraft logbooks tabbed"],
-        ["ride", "Checkride"],
-      ],
-    },
+    ...syl,
   ];
 }
 

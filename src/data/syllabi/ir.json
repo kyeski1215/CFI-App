@@ -1,0 +1,710 @@
+{
+ "id": "ir-syllabus",
+ "rating": "Instrument",
+ "title": "Instrument Rating Syllabus",
+ "prefix": "ir",
+ "principles": [
+  "Lessons have names, not numbers. The order shown is the recommended order.",
+  "A lesson is finished when its Done when line is met. If it isn't, the lesson repeats.",
+  "Every flight is flown under the hood or in actual from just after takeoff to the approach minimums. The student does the radios, the briefs and the button pushing.",
+  "Hand fly first. The autopilot is taught as a tool once the basic scan is solid, and partial panel stays in the mix all the way through.",
+  "Chair fly every approach before flying it: brief it out loud, set up the avionics on the ground, say every step."
+ ],
+ "runningThrough": [
+  {
+   "id": "brief",
+   "name": "Approach briefs",
+   "detail": "Every approach gets a full brief out loud (ATIS, frequencies, course, minimums, missed) from the first approach lesson on."
+  },
+  {
+   "id": "partial",
+   "name": "Partial panel",
+   "detail": "At least one partial panel task on most flights from Partial Panel & Unusual Attitudes on."
+  },
+  {
+   "id": "kt",
+   "name": "Knowledge test",
+   "detail": "Taken any time before the mock oral."
+  },
+  {
+   "id": "xc",
+   "name": "PIC cross-country time",
+   "detail": "Track the 50 hr of PIC cross-country (61.65(d)(1)). Plan VFR cross-countries early if the student is short."
+  }
+ ],
+ "stages": [
+  {
+   "id": "stage-1",
+   "order": [
+    "IG1",
+    "IG2",
+    "ir-s1-basic-attitude",
+    "IG3",
+    "ir-s1-partial-panel-unusual",
+    "ir-s1-g1000-autopilot",
+    "ir-s1-stage-check"
+   ],
+   "name": "Attitude Instrument Flying",
+   "summary": "The scan, full and partial panel control, unusual attitudes and the G1000. Ends with a stage check flown by another CFI.",
+   "groundModules": [
+    {
+     "id": "IG1",
+     "name": "Instruments & Systems",
+     "due": "Before Basic Attitude Instrument Flying",
+     "covers": [
+      "Pitot-static instruments and their errors",
+      "Gyroscopic and electronic attitude/heading systems (AHRS, ADC)",
+      "Magnetic compass errors",
+      "G1000 PFD/MFD layout and reversionary mode",
+      "Required instruments and equipment for IFR (91.205(d))",
+      "Instrument checks before flight"
+     ],
+     "sources": [
+      "Instrument Flying Handbook ch. 5 (Flight Instruments)",
+      "G1000 NXi Pilot's Guide",
+      "14 CFR 91.205"
+     ],
+     "oralCheck": [
+      "What instruments run on the pitot-static system, and what does each do if the pitot tube ices over?",
+      "What does the attitude indicator get its information from in our airplane, and what happens if the AHRS fails?",
+      "Name the compass errors and when each shows up.",
+      "What equipment does 91.205(d) add for IFR?",
+      "What do you check on the instruments during taxi?"
+     ]
+    },
+    {
+     "id": "IG2",
+     "name": "Attitude Instrument Flying",
+     "due": "Before Basic Attitude Instrument Flying",
+     "covers": [
+      "Control and performance instruments",
+      "Primary and supporting instruments",
+      "Selective radial scan",
+      "Common scan errors: fixation, omission, emphasis",
+      "Pitch, bank and power for each flight condition",
+      "Trim technique"
+     ],
+     "sources": [
+      "Instrument Flying Handbook ch. 6 (Airplane Attitude Instrument Flying)",
+      "Airplane Flying Handbook basic instrument maneuvers"
+     ],
+     "oralCheck": [
+      "What are the control instruments and the performance instruments?",
+      "Walk me through the scan for a constant-airspeed climb.",
+      "What are fixation, omission and emphasis? Give an example of each.",
+      "What pitch and power give 90 kt level in our airplane? 90 kt and 500 fpm down?",
+      "How do you set a standard rate turn and how do you know you have it?"
+     ]
+    },
+    {
+     "id": "IG3",
+     "name": "Spatial Disorientation & IFR Physiology",
+     "due": "Before Partial Panel & Unusual Attitudes",
+     "covers": [
+      "Vestibular illusions: leans, graveyard spiral, Coriolis, somatogravic",
+      "Visual illusions on approach",
+      "Hypoxia and fitness for IFR flight",
+      "Trusting the instruments",
+      "IMSAFE and personal minimums"
+     ],
+     "sources": [
+      "Instrument Flying Handbook ch. 3 (Human Factors)",
+      "AIM 8-1"
+     ],
+     "oralCheck": [
+      "What are the leans and how do you correct for them?",
+      "Why is the graveyard spiral so dangerous?",
+      "What illusion does a fast acceleration on a dark night takeoff cause?",
+      "What illusions do an upsloping runway and a narrow runway cause on approach?",
+      "What are your personal minimums for your first IFR flights after the checkride?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "ir-s1-basic-attitude",
+     "name": "Basic Attitude Instrument Flying",
+     "objective": "Straight and level, climbs, descents, turns and speed changes by reference to instruments, hand flown.",
+     "doneWhen": "Holds altitude ±100 ft, heading ±10° and airspeed ±10 kt through every basic maneuver, with a scan the student can describe out loud.",
+     "briefing": [
+      "Scan and cross-check",
+      "Pitch/power settings for our airplane",
+      "Trim",
+      "Standard rate turns and timed turns",
+      "Constant-airspeed and constant-rate climbs and descents"
+     ],
+     "homework": [
+      "IG1",
+      "IG2"
+     ],
+     "groundPrereqs": [
+      "IG1",
+      "IG2"
+     ]
+    },
+    {
+     "id": "ir-s1-partial-panel-unusual",
+     "name": "Partial Panel & Unusual Attitudes",
+     "objective": "Basic maneuvers with the attitude and heading displays covered, compass turns, and recovering from unusual attitudes.",
+     "doneWhen": "Recovers from nose-high and nose-low unusual attitudes promptly and in the right order, full and partial panel, and flies timed and compass turns to ±10°.",
+     "briefing": [
+      "Partial panel scan",
+      "Compass turns (UNOS / ANDS)",
+      "Timed turns",
+      "Nose-high and nose-low recoveries",
+      "Recognizing an instrument failure early"
+     ],
+     "homework": [
+      "IG3",
+      "Chair fly the unusual attitude recoveries"
+     ],
+     "groundPrereqs": [
+      "IG3"
+     ]
+    },
+    {
+     "id": "ir-s1-g1000-autopilot",
+     "name": "G1000 & Autopilot",
+     "objective": "Flight planning in the G1000, the autopilot modes and how to fly with it and without it.",
+     "doneWhen": "Builds and edits a flight plan, loads and activates an approach, and uses HDG, ALT, VS, NAV and APR modes, saying each mode change out loud.",
+     "briefing": [
+      "Flight plan entry and editing",
+      "Direct-to and the PROC button",
+      "Autopilot modes and annunciations",
+      "Disconnecting and hand flying back",
+      "Automation traps: wrong mode, wrong source"
+     ],
+     "homework": [
+      "Read the G1000 NXi Pilot's Guide sections on the flight plan and autopilot",
+      "Chair fly loading an approach in the G1000 trainer or app"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ir-s1-stage-check",
+     "name": "Stage 1 Check",
+     "objective": "Another CFI flies the basic attitude, partial panel and unusual attitude tasks with the student.",
+     "doneWhen": "Every Stage 1 task flown to ACS standards.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [
+      "IG1",
+      "IG2",
+      "IG3"
+     ],
+     "checkedBy": "another CFI",
+     "steps": [
+      "Basic attitude flying full and partial panel",
+      "Unusual attitude recoveries",
+      "Autopilot use and hand flying"
+     ]
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-2",
+   "order": [
+    "IG4",
+    "IG5",
+    "ir-s2-clearances-departures",
+    "IG6",
+    "ir-s2-holding",
+    "IG7",
+    "IG8",
+    "ir-s2-nonprecision",
+    "ir-s2-precision",
+    "ir-s2-circling-vectors",
+    "IG9",
+    "ir-s2-partial-panel-approaches",
+    "ir-s2-stage-check"
+   ],
+   "name": "Procedures & Approaches",
+   "summary": "Clearances, holding, every approach type, missed approaches and the IFR system. Ends with a stage check.",
+   "groundModules": [
+    {
+     "id": "IG4",
+     "name": "IFR Regulations & the IFR System",
+     "due": "Before Clearances & Departures",
+     "covers": [
+      "Currency and proficiency check (61.57(c),(d))",
+      "When IFR is required and filing (91.173)",
+      "Fuel (91.167) and alternates (91.169)",
+      "Equipment and inspections (91.411, 91.413, 91.171 VOR check)",
+      "Minimum altitudes (91.177) and IFR cruising altitudes (91.179)",
+      "Reporting requirements (91.183, 91.187, AIM 5-3-3)"
+     ],
+     "sources": [
+      "14 CFR 61.57, Part 91 Subpart B",
+      "AIM chapter 5",
+      "Instrument Flying Handbook ch. 10"
+     ],
+     "oralCheck": [
+      "What do you need to stay instrument current, and what if you lapse?",
+      "When do you need an alternate, and what are the alternate minimums?",
+      "What VOR checks are allowed and what are the tolerances?",
+      "What do you report to ATC without being asked?",
+      "IFR fuel requirement?"
+     ]
+    },
+    {
+     "id": "IG5",
+     "name": "Charts: En Route, Departures & Arrivals",
+     "due": "Before Clearances & Departures",
+     "covers": [
+      "IFR en route charts: MEA, MOCA, MRA, MCA, MAA, COP",
+      "Victor airways and T-routes",
+      "ODPs, SIDs and diverse departures",
+      "Takeoff minimums and climb gradients",
+      "STARs"
+     ],
+     "sources": [
+      "Instrument Procedures Handbook ch. 1-3",
+      "Aeronautical Chart User's Guide",
+      "AIM 5-2"
+     ],
+     "oralCheck": [
+      "What's the difference between an MEA and a MOCA? When can you fly the MOCA?",
+      "What's an ODP, and do you need a clearance to fly one?",
+      "How do you know if a departure has a climb gradient, and can our airplane make it?",
+      "What does the R flag mean? The X flag?",
+      "When would you not accept a STAR?"
+     ]
+    },
+    {
+     "id": "IG6",
+     "name": "Holding",
+     "due": "Before Holding",
+     "covers": [
+      "Holding pattern parts and terminology",
+      "Entries: direct, parallel, teardrop",
+      "Timing, wind correction and the 5 T's",
+      "Holding speeds (AIM 5-3-8)",
+      "Holds in lieu of procedure turns and holds at fixes"
+     ],
+     "sources": [
+      "AIM 5-3-8",
+      "Instrument Flying Handbook ch. 10"
+     ],
+     "oralCheck": [
+      "Copy this hold and draw it. Which entry?",
+      "What are the 5 T's?",
+      "What's the max holding speed for us, and when do you report entering the hold?",
+      "How do you correct for wind on the outbound leg?",
+      "When are you expected to hold if ATC hasn't given you holding instructions?"
+     ]
+    },
+    {
+     "id": "IG7",
+     "name": "Approach Charts & Procedures",
+     "due": "Before Non-Precision Approaches",
+     "covers": [
+      "Reading an approach plate top to bottom",
+      "Approach categories and minimums",
+      "Precision, APV and non-precision approaches",
+      "Procedure turns, hold-in-lieu and NoPT",
+      "Visual descent point, VGSI and when you can descend below MDA/DA (91.175)",
+      "Circling approaches"
+     ],
+     "sources": [
+      "Instrument Procedures Handbook ch. 4",
+      "AIM 5-4",
+      "14 CFR 91.175"
+     ],
+     "oralCheck": [
+      "Brief this approach to me like you would in the airplane.",
+      "When can you descend below MDA or DA?",
+      "What's the difference between LPV, LNAV/VNAV and LNAV minimums?",
+      "When must you fly the procedure turn, and when can't you?",
+      "What's a VDP and what do you do if there isn't one?"
+     ]
+    },
+    {
+     "id": "IG8",
+     "name": "GPS, RNAV & WAAS",
+     "due": "Before Non-Precision Approaches",
+     "covers": [
+      "How GPS and WAAS work",
+      "RAIM and integrity alerts",
+      "Database currency",
+      "Using GPS on conventional approaches (AIM 1-1-17, 1-2-3)",
+      "GPS approach annunciations and what to do if they don't appear",
+      "VOR MON as GPS backup"
+     ],
+     "sources": [
+      "AIM 1-1-17, 1-1-18, 1-2-3",
+      "Instrument Procedures Handbook ch. 4",
+      "G1000 NXi Pilot's Guide"
+     ],
+     "oralCheck": [
+      "What is RAIM and what do you do if you lose it on an approach?",
+      "Can you fly an approach with an expired database?",
+      "What annunciation do you need to see before the FAF on an LPV?",
+      "What does AIM 1-2-3 let you do with GPS on a conventional approach?",
+      "What's the VOR MON?"
+     ]
+    },
+    {
+     "id": "IG9",
+     "name": "Lost Communications & Emergencies",
+     "due": "Before Partial Panel Approaches & Emergencies",
+     "covers": [
+      "Lost comms: route (AVEF) and altitude (MEA)",
+      "Squawk 7600 and other ways to communicate",
+      "When to leave the clearance limit and start the approach",
+      "Instrument and system failures in IMC",
+      "Declaring an emergency and PIC authority (91.3)"
+     ],
+     "sources": [
+      "14 CFR 91.185",
+      "AIM 6-4",
+      "Instrument Flying Handbook ch. 10"
+     ],
+     "oralCheck": [
+      "You lose comms in IMC. What route and altitude do you fly?",
+      "You lose comms holding at your clearance limit with an EFC. When do you leave the hold?",
+      "What can you do to get a message to ATC without your radios?",
+      "Your PFD fails in IMC. Walk me through what you do.",
+      "When do you declare an emergency?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "ir-s2-clearances-departures",
+     "name": "Clearances & Departures",
+     "objective": "Copying and reading back clearances, flying a departure procedure and tracking VORs and GPS courses.",
+     "doneWhen": "Copies a full clearance with CRAFT, reads it back right, flies the departure procedure as published, and intercepts and tracks courses within ½ scale.",
+     "briefing": [
+      "CRAFT clearance copying",
+      "Void times and release times",
+      "ODP and SID",
+      "VOR and GPS course intercepts and tracking",
+      "DME arcs (if published nearby)"
+     ],
+     "homework": [
+      "IG4",
+      "IG5",
+      "Chair fly the KOGD departure procedure"
+     ],
+     "groundPrereqs": [
+      "IG4",
+      "IG5"
+     ]
+    },
+    {
+     "id": "ir-s2-holding",
+     "name": "Holding",
+     "objective": "Holds at VORs, intersections and GPS waypoints with all three entries.",
+     "doneWhen": "Picks the right entry, flies the hold with wind correction and correct timing, and says the 5 T's at every fix.",
+     "briefing": [
+      "Entries",
+      "Timing and wind correction",
+      "The 5 T's",
+      "Holding in the G1000 and hand flying it"
+     ],
+     "homework": [
+      "IG6",
+      "Draw three holds from the en route chart and pick the entries"
+     ],
+     "groundPrereqs": [
+      "IG6"
+     ]
+    },
+    {
+     "id": "ir-s2-nonprecision",
+     "name": "Non-Precision Approaches",
+     "objective": "RNAV (LNAV), VOR and LOC approaches with step-downs, the missed approach and the full brief.",
+     "doneWhen": "Briefs and sets up each approach before the IAF, makes the step-downs, holds MDA +100/-0 ft, and flies the published missed without help.",
+     "briefing": [
+      "Approach brief",
+      "Step-downs and when to descend",
+      "MDA, VDP and the missed approach point",
+      "Missed approach: power, pitch, clean up, navigate"
+     ],
+     "homework": [
+      "IG7",
+      "IG8",
+      "Chair fly the KOGD VOR-A and RNAV 03"
+     ],
+     "groundPrereqs": [
+      "IG7",
+      "IG8"
+     ]
+    },
+    {
+     "id": "ir-s2-precision",
+     "name": "Precision & LPV Approaches",
+     "objective": "ILS and LPV approaches, hand flown and on the autopilot.",
+     "doneWhen": "Flies an ILS and an LPV to DA within ¾ scale on both needles, starts the missed right at DA, and flies one approach hand flown start to finish.",
+     "briefing": [
+      "Glideslope intercept and stabilized descent",
+      "DA and the decision",
+      "Hand flown vs. coupled",
+      "Missed approach from DA"
+     ],
+     "homework": [
+      "Chair fly the KOGD ILS 03"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ir-s2-circling-vectors",
+     "name": "Vectors, Circling & Approach Changes",
+     "objective": "Vectors to final, circle-to-land and switching approaches on short notice, the way the checkride does it.",
+     "doneWhen": "Sets up and briefs a new approach within a couple of minutes of a change, and flies a circle-to-land staying within the circling area at MDA.",
+     "briefing": [
+      "Vectors to final",
+      "Circling: where you can maneuver and when you can descend",
+      "Fast approach changes",
+      "Sidestep maneuvers"
+     ],
+     "homework": [
+      "Chair fly the KOGD ILS 03 circle to 21"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "ir-s2-partial-panel-approaches",
+     "name": "Partial Panel Approaches & Emergencies",
+     "objective": "Approaches with failed instruments, lost comms and other IMC emergencies.",
+     "doneWhen": "Flies a non-precision approach partial panel to minimums, and handles a lost-comms scenario and a system failure following 91.185 and the checklist.",
+     "briefing": [
+      "Partial panel approach technique",
+      "Lost comms scenarios",
+      "Electrical and AHRS failures",
+      "Prioritizing: aviate, navigate, communicate"
+     ],
+     "homework": [
+      "IG9"
+     ],
+     "groundPrereqs": [
+      "IG9"
+     ]
+    },
+    {
+     "id": "ir-s2-stage-check",
+     "name": "Stage 2 Check",
+     "objective": "Another CFI flies clearances, a hold and three different approach types with the student.",
+     "doneWhen": "Every Stage 2 task flown to ACS standards.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [
+      "IG4",
+      "IG5",
+      "IG6",
+      "IG7",
+      "IG8",
+      "IG9"
+     ],
+     "checkedBy": "another CFI",
+     "steps": [
+      "Copy a clearance and fly the departure",
+      "Hold",
+      "A precision, a non-precision and a partial panel approach",
+      "Missed approach",
+      "A lost comms or emergency scenario"
+     ]
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-3",
+   "order": [
+    "IG10",
+    "IG11",
+    "ir-s3-xc-planning",
+    "ir-s3-long-xc",
+    "ir-kt",
+    "ir-gate-mock-oral",
+    "ir-s3-acs-review",
+    "ir-s3-mock-checkride"
+   ],
+   "name": "Cross-Country & Checkride Prep",
+   "summary": "Weather and planning, the long IFR cross-country, ACS review and the mock checkride.",
+   "groundModules": [
+    {
+     "id": "IG10",
+     "name": "IFR Weather",
+     "due": "Before IFR Cross-Country Planning",
+     "covers": [
+      "METARs, TAFs, area forecasts (GFA)",
+      "AIRMETs, SIGMETs, convective SIGMETs, PIREPs",
+      "Icing: types, where to find it, how to get out",
+      "Thunderstorms and fronts",
+      "Freezing level and the mountains"
+     ],
+     "sources": [
+      "Aviation Weather Handbook",
+      "AIM chapter 7",
+      "Instrument Flying Handbook ch. 9"
+     ],
+     "oralCheck": [
+      "Walk me through how you'd decide whether to go today.",
+      "What's in an AIRMET Zulu? A convective SIGMET?",
+      "Where would you look for icing, and what's your plan if you pick it up?",
+      "What does a TAF FM group mean? TEMPO? PROB30?",
+      "Why do we care about the freezing level in the mountains here?"
+     ]
+    },
+    {
+     "id": "IG11",
+     "name": "IFR Cross-Country Planning",
+     "due": "Before Long IFR Cross-Country",
+     "covers": [
+      "Choosing a route and altitude",
+      "Filing (ForeFlight) and what's in an IFR flight plan",
+      "Alternate selection and minimums",
+      "Fuel planning",
+      "Preferred routes and expected routings",
+      "Weight & balance and performance"
+     ],
+     "sources": [
+      "AIM 5-1",
+      "Instrument Flying Handbook ch. 10",
+      "ForeFlight Pilot's Guide"
+     ],
+     "oralCheck": [
+      "Why did you choose that route and altitude?",
+      "Do you need an alternate for this trip? Why that one?",
+      "How much fuel are you taking and how did you get the number?",
+      "How would you find out what route ATC is likely to give you?",
+      "Can you use a GPS approach at your alternate?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "ir-s3-xc-planning",
+     "name": "IFR Cross-Country Planning",
+     "objective": "A short IFR cross-country, planned and filed by the student, with an approach at another airport.",
+     "doneWhen": "Plans and files the flight, gets the clearance, flies the route and an approach at the destination with only CFI coaching on technique.",
+     "briefing": [
+      "Planning and filing",
+      "Picking up the clearance",
+      "En route: frequencies, position reports, altitude changes",
+      "Arrival and the approach brief"
+     ],
+     "homework": [
+      "IG10",
+      "IG11"
+     ],
+     "groundPrereqs": [
+      "IG10",
+      "IG11"
+     ]
+    },
+    {
+     "id": "ir-s3-long-xc",
+     "name": "Long IFR Cross-Country",
+     "objective": "The 250 NM IFR cross-country with an approach at each airport and three different kinds of approaches.",
+     "doneWhen": "Flies the whole trip under IFR to ACS standards with an instrument approach at each airport and three different approach types, logged as the 61.65(d)(2)(ii) cross-country.",
+     "briefing": [
+      "Route, fuel and alternates",
+      "Three approach types",
+      "Fatigue and managing a long flight"
+     ],
+     "homework": [
+      "Plan the route and print the plates"
+     ],
+     "groundPrereqs": [
+      "IG10",
+      "IG11"
+     ],
+     "route": [
+      "KOGD",
+      "KTWF",
+      "KPIH",
+      "KOGD"
+     ],
+     "meets": "61.65(d)(2)(ii): 250 NM along airways or ATC-directed routing, an approach at each airport, three different kinds of approaches. Confirm the distance when planning."
+    },
+    {
+     "id": "ir-s3-acs-review",
+     "name": "ACS Review",
+     "objective": "Fly each ACS task the student is weakest on, as many lessons as needed.",
+     "doneWhen": "Every ACS task flown to standard at least once within the last few lessons.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "repeatable": true,
+     "eachFlight": "Pick the 2 or 3 weakest tasks from the last flight and the mock bank.",
+     "requirement": "Counts toward the 3 hr of instrument prep within 2 calendar months (61.65(d)(2)(iii))."
+    },
+    {
+     "id": "ir-s3-mock-checkride",
+     "name": "Mock Checkride",
+     "objective": "A full checkride profile flown by another CFI, run like the real one.",
+     "doneWhen": "Every task rated at ACS standards. Tasks that don't meet ACS go back to ACS Review for just that task.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "checkedBy": "another CFI",
+     "profile": [
+      "Oral on the planned cross-country",
+      "Copy the clearance and depart",
+      "Hold",
+      "Precision approach",
+      "Non-precision approach",
+      "Partial panel approach",
+      "Missed approach",
+      "Unusual attitudes",
+      "Circle to land"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "id": "ir-gate-mock-oral",
+     "name": "Mock Oral",
+     "detail": "Run the IFR mock oral in the Mocks tab. Weak areas reviewed before the mock checkride."
+    }
+   ],
+   "knowledgeTest": {
+    "id": "ir-kt",
+    "timing": "Any time before the mock oral.",
+    "before": "Ground school course plus the knowledge test endorsement (61.35(a)(1), 61.65(a)(6)).",
+    "after": "Review every missed ACS code with the student."
+   }
+  }
+ ],
+ "checklists": [
+  {
+   "after": "stage-3",
+   "id": "pride",
+   "n": "Before the checkride",
+   "note": "Confirm each one before booking the DPE.",
+   "items": [
+    [
+     "kt",
+     "Knowledge test passed (valid 24 calendar months), missed codes reviewed and endorsed"
+    ],
+    [
+     "exp",
+     "Aeronautical experience confirmed (61.65(d)): 50 hr PIC XC, 40 hr instrument, 15 hr with a CFII, long IFR XC"
+    ],
+    [
+     "prep3",
+     "3 hr instrument training within 2 calendar months (61.65(d)(2)(iii))"
+    ],
+    [
+     "e39",
+     "Practical test endorsement (61.39, 61.65(a)(8))"
+    ],
+    [
+     "8710",
+     "IACRA 8710-1 reviewed and signed"
+    ],
+    [
+     "acft",
+     "Aircraft logbooks tabbed (annual, 100-hr, ELT, transponder, pitot-static/altimeter 91.411, VOR check)"
+    ],
+    [
+     "ride",
+     "Checkride"
+    ]
+   ]
+  }
+ ]
+}

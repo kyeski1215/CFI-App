@@ -1,0 +1,486 @@
+{
+ "id": "cpl-syllabus",
+ "rating": "Commercial",
+ "title": "Commercial Pilot Syllabus",
+ "prefix": "cp",
+ "principles": [
+  "Lessons have names, not numbers. The order shown is the recommended order.",
+  "A lesson is finished when its Done when line is met. If it isn't, the lesson repeats.",
+  "Commercial standards are tighter than private: fly every maneuver to the ACS numbers, not close to them.",
+  "Most of the 250 hours is time building. Give every solo or PIC flight a job: a maneuver to practice, a new airport, a night requirement.",
+  "Teach the maneuvers as precision and energy management, the way a professional pilot thinks about them."
+ ],
+ "runningThrough": [
+  {
+   "id": "hours",
+   "name": "Hours tracking",
+   "detail": "Check 61.129(a) progress every few weeks: 100 hr PIC, 50 hr PIC XC, 10 hr instrument, 10 hr complex/TAA, the long solo XC and night solo."
+  },
+  {
+   "id": "kt",
+   "name": "Knowledge test",
+   "detail": "Taken any time before the mock oral."
+  },
+  {
+   "id": "maneuvers",
+   "name": "Maneuver practice",
+   "detail": "After a maneuver is introduced, the student practices it solo or as PIC until the next dual lesson."
+  }
+ ],
+ "stages": [
+  {
+   "id": "stage-1",
+   "order": [
+    "CG1",
+    "cp-s1-steep-turns-spirals",
+    "CG2",
+    "cp-s1-chandelles-lazy-eights",
+    "cp-s1-eights-on-pylons",
+    "cp-s1-accuracy-landings",
+    "CG3",
+    "cp-s1-taa-complex",
+    "cp-s1-stage-check"
+   ],
+   "name": "Commercial Maneuvers",
+   "summary": "The commercial maneuvers and the TAA or complex checkout. Ends with a stage check.",
+   "groundModules": [
+    {
+     "id": "CG1",
+     "name": "Commercial Privileges & Regulations",
+     "due": "Before Steep Turns & Steep Spirals",
+     "covers": [
+      "Commercial privileges and limitations (61.133)",
+      "Carrying passengers or property for hire: what's allowed without a Part 119 certificate",
+      "Holding out and common carriage",
+      "Required documents and medical (2nd class for commercial privileges)",
+      "Night VFR passenger restriction without an instrument rating"
+     ],
+     "sources": [
+      "14 CFR 61.133, 91.147, 119.1",
+      "AC 120-12 (Private Carriage vs. Common Carriage)"
+     ],
+     "oralCheck": [
+      "What can you do with a commercial certificate that you couldn't before?",
+      "Your friend asks you to fly them to Boise and offers to pay. Can you?",
+      "What's holding out?",
+      "What medical do you need to exercise commercial privileges?",
+      "What limitation goes on your certificate if you don't have an instrument rating?"
+     ]
+    },
+    {
+     "id": "CG2",
+     "name": "Aerodynamics & Performance",
+     "due": "Before Chandelles & Lazy Eights",
+     "covers": [
+      "Load factor and stall speed in turns",
+      "Maneuvering speed and how it changes with weight",
+      "Energy management: trading airspeed for altitude",
+      "Left-turning tendencies at high power and low speed",
+      "Performance charts and density altitude"
+     ],
+     "sources": [
+      "Pilot's Handbook of Aeronautical Knowledge ch. 5, 11",
+      "Airplane Flying Handbook ch. 10"
+     ],
+     "oralCheck": [
+      "Why does stall speed go up in a steep turn? By how much at 60°?",
+      "Why does Va go down when the airplane is lighter?",
+      "Where in a chandelle are you trading energy, and where does the airspeed end up?",
+      "Why do you need more right rudder in the second half of a chandelle?",
+      "How does density altitude change your takeoff roll here in summer?"
+     ]
+    },
+    {
+     "id": "CG3",
+     "name": "Complex & Technically Advanced Airplanes",
+     "due": "Before TAA / Complex Checkout",
+     "covers": [
+      "What makes an airplane complex or TAA (61.1)",
+      "Constant-speed propeller and manifold pressure",
+      "Retractable gear systems and emergency extension (if complex)",
+      "Autopilot and avionics in a TAA",
+      "Automation management"
+     ],
+     "sources": [
+      "14 CFR 61.1, 61.31(e)",
+      "Airplane Flying Handbook ch. 12",
+      "Advanced Avionics Handbook"
+     ],
+     "oralCheck": [
+      "What's the definition of a TAA? Of a complex airplane?",
+      "How does a constant-speed prop work?",
+      "What's the order for adding and reducing power with a constant-speed prop?",
+      "What endorsement do you need to act as PIC of a complex airplane?",
+      "When would you turn the autopilot off?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "cp-s1-steep-turns-spirals",
+     "name": "Steep Turns & Steep Spirals",
+     "objective": "Commercial steep turns at 50° and steep spirals around a point down to a safe altitude.",
+     "doneWhen": "Flies steep turns at 50° ±5° holding altitude ±100 ft and airspeed ±10 kt, rolling out ±10°, and a steep spiral of at least three turns keeping a constant radius.",
+     "briefing": [
+      "50° bank, overbanking tendency and back pressure",
+      "Wind correction in the spiral",
+      "Gliding speed ±10 kt",
+      "Picking the point and a safe altitude"
+     ],
+     "homework": [
+      "CG1",
+      "Chair fly the steep spiral entry and wind correction"
+     ],
+     "groundPrereqs": [
+      "CG1"
+     ]
+    },
+    {
+     "id": "cp-s1-chandelles-lazy-eights",
+     "name": "Chandelles & Lazy Eights",
+     "objective": "Chandelles and lazy eights: smooth, coordinated energy management.",
+     "doneWhen": "Flies a chandelle reaching just above stall at the 180° point with wings rolling out level, and a lazy eight with symmetrical loops and altitude and heading ±100 ft and ±10° at the key points.",
+     "briefing": [
+      "Bank and pitch schedule in a chandelle",
+      "The 45°, 90°, 135° and 180° points of a lazy eight",
+      "Coordination through changing airspeed",
+      "Orientation outside"
+     ],
+     "homework": [
+      "CG2",
+      "Chair fly both maneuvers with a model airplane"
+     ],
+     "groundPrereqs": [
+      "CG2"
+     ]
+    },
+    {
+     "id": "cp-s1-eights-on-pylons",
+     "name": "Eights on Pylons",
+     "objective": "Eights on pylons at pivotal altitude.",
+     "doneWhen": "Finds pivotal altitude for the groundspeed, keeps the line of sight on the pylon with only small drift, and changes altitude smoothly as groundspeed changes.",
+     "briefing": [
+      "Pivotal altitude (GS² / 11.3)",
+      "Line of sight reference",
+      "Choosing pylons and entry",
+      "Collision avoidance at low altitude"
+     ],
+     "homework": [
+      "Work out pivotal altitude for 90, 100 and 110 kt"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "cp-s1-accuracy-landings",
+     "name": "Power-Off 180 & Accuracy Landings",
+     "objective": "Power-off 180 accuracy landings and commercial short and soft field landings.",
+     "doneWhen": "Lands within 200 ft beyond the point (0 ft short) on the power-off 180 and short field, with no slipping in the flare and proper configuration.",
+     "briefing": [
+      "Abeam point, pitch for glide, judging the turn",
+      "Short field: touchdown point and braking",
+      "Soft field: keeping the nosewheel off",
+      "Go-around decision"
+     ],
+     "homework": [
+      "Chair fly the power-off 180 from abeam"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "cp-s1-taa-complex",
+     "name": "TAA / Complex Checkout",
+     "objective": "Checkout in the TAA or complex airplane: systems, normal and emergency procedures, and the autopilot.",
+     "doneWhen": "Flies normal procedures, the commercial maneuvers and emergencies in the airplane safely and with the checklist, and meets 61.31(e) if it's complex.",
+     "briefing": [
+      "Systems and limitations",
+      "Power management",
+      "Autopilot use",
+      "Emergencies (gear, prop, electrical)"
+     ],
+     "homework": [
+      "CG3",
+      "Read the POH for the airplane"
+     ],
+     "groundPrereqs": [
+      "CG3"
+     ]
+    },
+    {
+     "id": "cp-s1-stage-check",
+     "name": "Stage 1 Check",
+     "objective": "Another CFI flies all the commercial maneuvers with the student.",
+     "doneWhen": "Every Stage 1 maneuver flown to commercial ACS standards.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [
+      "CG1",
+      "CG2",
+      "CG3"
+     ],
+     "checkedBy": "another CFI",
+     "steps": [
+      "Steep turns",
+      "Steep spiral",
+      "Chandelles",
+      "Lazy eights",
+      "Eights on pylons",
+      "Power-off 180 and accuracy landings"
+     ]
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-2",
+   "order": [
+    "CG4",
+    "cp-s2-day-xc",
+    "cp-s2-night-xc",
+    "cp-s2-long-solo-xc",
+    "cp-s2-night-solo"
+   ],
+   "name": "Cross-Country & Night",
+   "summary": "The dual day and night cross-countries, the long solo cross-country and the night solo requirement.",
+   "groundModules": [
+    {
+     "id": "CG4",
+     "name": "Commercial Cross-Country & Night",
+     "due": "Before Dual Day Cross-Country",
+     "covers": [
+      "Cross-country planning at commercial standards",
+      "Night operations: lighting, illusions, equipment (91.205(c))",
+      "Night currency and the 5 hr night solo requirement",
+      "Mountain flying and density altitude",
+      "Fuel, weather and go/no-go"
+     ],
+     "sources": [
+      "Pilot's Handbook of Aeronautical Knowledge ch. 16",
+      "Airplane Flying Handbook ch. 11",
+      "14 CFR 61.129(a)(4)"
+     ],
+     "oralCheck": [
+      "What night requirements do you still need for the commercial?",
+      "What equipment does 91.205(c) add for night VFR?",
+      "What would make you cancel a night cross-country here?",
+      "How does mountain flying change your planning for this route?",
+      "Why did you choose this fuel stop?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "cp-s2-day-xc",
+     "name": "Dual Day Cross-Country",
+     "objective": "A 2-hour day cross-country with a point of landing more than 100 NM straight-line from the original point of departure.",
+     "doneWhen": "Plans and flies the trip to commercial standards, including a diversion, and logs it toward 61.129(a)(3)(iii).",
+     "briefing": [
+      "Planning",
+      "Diversion",
+      "Fuel management"
+     ],
+     "homework": [
+      "CG4"
+     ],
+     "groundPrereqs": [
+      "CG4"
+     ],
+     "meets": "61.129(a)(3)(iii): at least 2 hr, day VFR, more than 100 NM straight-line distance."
+    },
+    {
+     "id": "cp-s2-night-xc",
+     "name": "Dual Night Cross-Country",
+     "objective": "A 2-hour night cross-country more than 100 NM straight-line from the original point of departure.",
+     "doneWhen": "Flies the trip at night to commercial standards and logs it toward 61.129(a)(3)(iv).",
+     "briefing": [
+      "Night planning and illusions",
+      "Lighting and the airport environment at night",
+      "Emergencies at night"
+     ],
+     "homework": [
+      "CG4"
+     ],
+     "groundPrereqs": [
+      "CG4"
+     ],
+     "meets": "61.129(a)(3)(iv): at least 2 hr, night VFR, more than 100 NM straight-line distance."
+    },
+    {
+     "id": "cp-s2-long-solo-xc",
+     "name": "Long Solo Cross-Country",
+     "objective": "The 300 NM cross-country with landings at three points, one leg at least 250 NM straight-line.",
+     "doneWhen": "Plans and flies the trip solo (or PIC with an instructor on board where allowed) and logs it toward 61.129(a)(4)(i).",
+     "briefing": [
+      "Route and fuel stops",
+      "Weather planning",
+      "Fatigue"
+     ],
+     "homework": [
+      "Plan the route and file a VFR flight plan"
+     ],
+     "groundPrereqs": [
+      "CG4"
+     ],
+     "meets": "61.129(a)(4)(i): at least 300 NM total, landings at a minimum of three points, one segment at least 250 NM straight-line distance. In Hawaii the long segment is 150 NM."
+    },
+    {
+     "id": "cp-s2-night-solo",
+     "name": "Night Solo Requirement",
+     "objective": "5 hr of night VFR solo or PIC with 10 takeoffs and 10 landings to a full stop at an airport with an operating control tower.",
+     "doneWhen": "Logs 5 hr of night VFR with 10 takeoffs and 10 full-stop landings at a towered airport (61.129(a)(4)(ii)).",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "repeatable": true,
+     "eachFlight": "Track takeoffs, full-stop landings and night hours toward the 5 hr / 10 / 10."
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-3",
+   "order": [
+    "CG5",
+    "cp-s3-emergencies",
+    "cp-kt",
+    "cp-gate-mock-oral",
+    "cp-s3-acs-review",
+    "cp-s3-mock-checkride"
+   ],
+   "name": "Checkride Prep",
+   "summary": "Emergencies, ACS review, the knowledge test and the mock checkride.",
+   "groundModules": [
+    {
+     "id": "CG5",
+     "name": "Systems & Emergencies",
+     "due": "Before Emergencies & Emergency Descent",
+     "covers": [
+      "Airplane systems in depth (electrical, fuel, engine, avionics)",
+      "Emergency descent",
+      "Engine failure after takeoff and in cruise",
+      "Electrical failures and fires",
+      "Emergency equipment and survival gear"
+     ],
+     "sources": [
+      "POH sections 3 and 7",
+      "Airplane Flying Handbook ch. 18"
+     ],
+     "oralCheck": [
+      "Walk me through the electrical system and what you lose if the alternator fails.",
+      "How do you fly an emergency descent and why that configuration?",
+      "Engine failure at 400 ft after takeoff. What do you do?",
+      "Smoke in the cockpit. What's your first move?",
+      "What survival gear do you carry on this route?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "cp-s3-emergencies",
+     "name": "Emergencies & Emergency Descent",
+     "objective": "Emergency descent, engine failures, systems failures and emergency approach and landing.",
+     "doneWhen": "Flies an emergency descent at the right speed and configuration, and handles each emergency with the checklist and good decision making.",
+     "briefing": [
+      "Emergency descent",
+      "Engine failure and best glide",
+      "Systems malfunctions",
+      "Emergency equipment"
+     ],
+     "homework": [
+      "CG5"
+     ],
+     "groundPrereqs": [
+      "CG5"
+     ]
+    },
+    {
+     "id": "cp-s3-acs-review",
+     "name": "ACS Review",
+     "objective": "Fly each ACS task the student is weakest on, as many lessons as needed.",
+     "doneWhen": "Every ACS task flown to standard at least once within the last few lessons.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "repeatable": true,
+     "eachFlight": "Pick the 2 or 3 weakest tasks from the last flight and the mock bank.",
+     "requirement": "Counts toward the 3 hr of practical test prep within 2 calendar months (61.129(a)(3)(v))."
+    },
+    {
+     "id": "cp-s3-mock-checkride",
+     "name": "Mock Checkride",
+     "objective": "A full checkride profile flown by another CFI, run like the real one.",
+     "doneWhen": "Every task rated at ACS standards. Tasks that don't meet ACS go back to ACS Review for just that task.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "checkedBy": "another CFI",
+     "profile": [
+      "Plan and start a cross-country",
+      "Diversion",
+      "Steep turns",
+      "Steep spiral",
+      "Chandelles and lazy eights",
+      "Eights on pylons",
+      "Slow flight and stalls",
+      "Emergency descent",
+      "Every takeoff and landing type, including power-off 180"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "id": "cp-gate-mock-oral",
+     "name": "Mock Oral",
+     "detail": "Run the Commercial mock oral in the Mocks tab. Weak areas reviewed before the mock checkride."
+    }
+   ],
+   "knowledgeTest": {
+    "id": "cp-kt",
+    "timing": "Any time before the mock oral.",
+    "before": "Ground school course plus the knowledge test endorsement (61.35(a)(1), 61.123(c)).",
+    "after": "Review every missed ACS code with the student."
+   }
+  }
+ ],
+ "checklists": [
+  {
+   "after": "stage-3",
+   "id": "pride",
+   "n": "Before the checkride",
+   "note": "Confirm each one before booking the DPE.",
+   "items": [
+    [
+     "kt",
+     "Knowledge test passed (valid 24 calendar months), missed codes reviewed and endorsed"
+    ],
+    [
+     "exp",
+     "Aeronautical experience confirmed (61.129(a)): 250 hr, 100 hr PIC, 50 hr PIC XC, 10 hr instrument, 10 hr complex/TAA, dual XCs, long solo XC, night solo"
+    ],
+    [
+     "prep3",
+     "3 hr of practical test prep within 2 calendar months (61.129(a)(3)(v))"
+    ],
+    [
+     "complex",
+     "Complex endorsement (61.31(e)) if the checkride airplane is complex"
+    ],
+    [
+     "e39",
+     "Practical test endorsement (61.39)"
+    ],
+    [
+     "8710",
+     "IACRA 8710-1 reviewed and signed"
+    ],
+    [
+     "acft",
+     "Aircraft logbooks tabbed"
+    ],
+    [
+     "ride",
+     "Checkride"
+    ]
+   ]
+  }
+ ]
+}

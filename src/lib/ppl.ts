@@ -1,6 +1,10 @@
 // The Private Pilot syllabus (src/data/ppl-syllabus.json) turned into the app's training-plan sections,
 // plus full lesson / ground-module details for the Syllabus tab, briefings and the student side.
 import raw from "../data/ppl-syllabus.json";
+import irRaw from "../data/syllabi/ir.json";
+import cplRaw from "../data/syllabi/cpl.json";
+import cfiRaw from "../data/syllabi/cfi.json";
+import cfiiRaw from "../data/syllabi/cfii.json";
 import type { GuideSection } from "./curriculum";
 import { get, put, type BaseRec } from "./store";
 
@@ -60,6 +64,52 @@ for (const st of PPL.stages) {
 }
 S2.nightBlock!.lessons.forEach((l) => flight(l, "Night block"));
 add({ kind: "test", id: "kt", name: "Knowledge test passed", stage: "Stage 3 · Checkride Prep", objective: S3.knowledgeTest!.timing, steps: [S3.knowledgeTest!.before, S3.knowledgeTest!.after] });
+
+/* ---- the Instrument, Commercial, CFI and CFII syllabi (src/data/syllabi/*.json) ----
+   Same idea as the PPL one: named lessons, ground modules with oral checks, gates and checklists.
+   Every id is unique across all syllabi (ground modules IG1, CG1, FG1, IIG1…), so one lookup serves them all. */
+interface SylTest { id: string; name?: string; timing: string; before: string; after: string }
+interface SylStage {
+  id: string; name: string; summary: string;
+  order: string[]; // lessons, ground modules, gates and tests in the recommended order
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  flightLessons: any[]; groundModules: any[]; gates: { id: string; name: string; detail: string }[];
+  knowledgeTest?: SylTest; extraTests?: SylTest[];
+}
+export interface Syllabus {
+  id: string; rating: string; title: string; prefix: string;
+  principles: string[]; runningThrough: { id: string; name: string; detail: string }[];
+  stages: SylStage[];
+  checklists: { after: string; id: string; n: string; note: string; items: [string, string][] }[];
+}
+const rawStages = (r: unknown) => r as Syllabus;
+export const SYLLABI: Record<string, Syllabus> = {
+  Instrument: rawStages(irRaw), Commercial: rawStages(cplRaw), CFI: rawStages(cfiRaw), CFII: rawStages(cfiiRaw),
+};
+for (const syl of Object.values(SYLLABI))
+  for (const st of syl.stages) {
+    const lbl = `Stage ${st.id.replace(/\D/g, "")} · ${st.name}`;
+    st.flightLessons.forEach((l) => flight(l, lbl));
+    st.groundModules.forEach((g) => add({ ...g, kind: "ground", code: g.id, stage: lbl }));
+    st.gates.forEach((g) => add({ ...g, kind: "gate", stage: lbl }));
+    for (const k of [st.knowledgeTest, ...(st.extraTests ?? [])])
+      if (k) add({ kind: "test", id: k.id, name: k.name ?? "Knowledge test passed", stage: lbl, objective: k.timing, steps: [k.before, k.after] });
+  }
+
+/** "How this syllabus works" for a rating, or undefined if it has none. */
+export function syllabusInfo(goal: string): { principles: string[]; running: { id: string; name: string; detail: string }[] } | undefined {
+  if (goal === "Private Pilot") return { principles: PPL_PRINCIPLES, running: PPL_RUNNING };
+  const s = SYLLABI[goal];
+  return s ? { principles: s.principles, running: s.runningThrough } : undefined;
+}
+/** Ground modules for a rating's syllabus, in order, before your edits. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function syllabusGround(goal: string): any[] {
+  if (goal === "Private Pilot") return PPL.stages.flatMap((st) => st.groundModules);
+  return SYLLABI[goal]?.stages.flatMap((st) => st.groundModules) ?? [];
+}
+/** Ground module codes the app recognizes in homework text: G3, IG3, CG3, FG3, IIG3. */
+export const MODULE_RE = /\b((?:IIG|IG|CG|FG|G)\d+)\b/;
 
 /* ---- your edits to the syllabus text (Syllabus → open a lesson → Edit), synced like everything else ---- */
 export type PlanEdit = Partial<Pick<PlanDetail, "name" | "objective" | "doneWhen" | "briefing" | "hood" | "homework" | "steps" | "inFlight" | "profile" | "note" | "cfiNote" | "due" | "covers" | "sources" | "oralCheck" | "detail">>;
@@ -140,6 +190,18 @@ export const pplSections = (): GuideSection[] => [
 ];
 export const PPL_SECTION_IDS = new Set(pplSections().map((s) => s.id));
 
+/** The training plan for the Instrument, Commercial, CFI or CFII syllabus, or null for other ratings. */
+export function syllabusSections(goal: string): GuideSection[] | null {
+  const syl = SYLLABI[goal];
+  if (!syl) return null;
+  const out: GuideSection[] = [];
+  for (const st of syl.stages) {
+    out.push({ id: `${syl.prefix}${st.id.replace(/\D/g, "")}`, n: `Stage ${st.id.replace(/\D/g, "")} · ${st.name}`, note: st.summary, items: st.order.filter((id) => DETAIL[id]).map(item) });
+    for (const c of syl.checklists.filter((x) => x.after === st.id)) out.push({ id: c.id, n: c.n, note: c.note, items: c.items.map(([id, l]): [string, string, string?] => [id, l]) });
+  }
+  return out;
+}
+
 /** Homework the syllabus lists for a plan key ("p1.G3"), in the app's [type, text] form. */
 export function pplHomework(key: string): [string, string][] | undefined {
   const id = key.slice(key.indexOf(".") + 1);
@@ -147,9 +209,9 @@ export function pplHomework(key: string): [string, string][] | undefined {
   if (!d) return undefined;
   if (d.kind === "ground") return (d.sources ?? []).map((s) => ["Read", s]);
   return (d.homework ?? []).map((h): [string, string] => {
-    const m = h.match(/\b(G\d+)\b/) ?? (/solo regs/i.test(h) ? ["", "SOLO-REGS"] : null);
+    const m = h.match(MODULE_RE) ?? (/solo regs/i.test(h) ? ["", "SOLO-REGS"] : null);
     const md = m ? pplDetail(m[1]) : undefined;
-    if (m && md) return ["Study", `${h.replace(/\bG\d+\b/, md.code ?? m[1])} · ${md.name}`.replace(/^Solo Regs prep · /, "")];
+    if (m && md) return ["Study", `${h.replace(MODULE_RE, md.code ?? m[1])} · ${md.name}`.replace(/^Solo Regs prep · /, "")];
     if (/^read\b/i.test(h)) return ["Read", h.replace(/^read\s+/i, "")];
     return ["Do", h];
   });

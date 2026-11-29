@@ -7,6 +7,7 @@ import { togglePrep, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 
 import { nextLessonModules, syllabusDecks } from "../../lib/study";
+import { MODULE_RE } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
 import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
 
@@ -20,7 +21,7 @@ export function prepItems(c: StudentCard, me = "/me"): Prep[] {
   const out: Prep[] = [{ key: `${base}|plan`, title: "Read the lesson plan", sub: "Objective, brief and the Done when standard", kind: "Read" }];
   (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first", kind: "Study", to: me + "/study/syl-" + (g.code === "Regs" ? "SOLO-REGS" : g.code) }));
   b.extras.hw.forEach(([t, txt], i) => {
-    const m = t === "Study" ? txt.match(/\b(G\d+)\b/) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
+    const m = t === "Study" ? txt.match(MODULE_RE) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
     out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module · tap for its flashcards" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read", to: m ? me + "/study/syl-" + m[1] : undefined });
   });
   b.extras.items.forEach((v, i) => out.push({ key: `${base}|v:${i}`, title: v.title, sub: /youtu/.test(v.url) ? "Video" : "Link", kind: "Watch", href: v.url }));

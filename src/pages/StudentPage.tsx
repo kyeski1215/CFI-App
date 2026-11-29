@@ -43,7 +43,7 @@ import {
   topicsFor,
   totalHours,
 } from "../lib/curriculum";
-import { PPL_PRINCIPLES, PPL_RUNNING, pplDetail, pplEdits, type PlanDetail } from "../lib/ppl";
+import { pplDetail, pplEdits, syllabusInfo, type PlanDetail } from "../lib/ppl";
 import { type BaseRec, create, daysBetween, fmtDate, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
 import type { Checkride, LogEntry, Ride, Student } from "../lib/types";
 
@@ -877,6 +877,7 @@ function EntryForm({ e, student, skills, title, onChange, primary, remove, note,
 
 function Syllabus({ s, update }: P) {
   const plan = guideFor(s);
+  const info = syllabusInfo(s.goal);
   const g = s.guide ?? {};
   const toggle = (key: string) => {
     const n = { ...g };
@@ -919,13 +920,13 @@ function Syllabus({ s, update }: P) {
             </div>
             <Bar value={prog.done} total={prog.total} />
             {prog.next && <div className="small">Next lesson: <b>{prog.next}</b></div>}
-            {s.goal === "Private Pilot" && (
+            {info && (
               <details className="fold sub">
                 <summary><span className="ft small">How this syllabus works</span></summary>
                 <div className="fb small">
-                  <ul className="plist">{PPL_PRINCIPLES.map((p) => <li key={p}>{p}</li>)}</ul>
+                  <ul className="plist">{info.principles.map((p) => <li key={p}>{p}</li>)}</ul>
                   <div className="kv" style={{ marginTop: 6 }}>Running through every stage</div>
-                  <ul className="plist">{PPL_RUNNING.map((r) => <li key={r.id}><b>{r.name}:</b> {r.detail}</li>)}</ul>
+                  <ul className="plist">{info.running.map((r) => <li key={r.id}><b>{r.name}:</b> {r.detail}</li>)}</ul>
                 </div>
               </details>
             )}

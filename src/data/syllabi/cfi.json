@@ -1,0 +1,528 @@
+{
+ "id": "cfi-syllabus",
+ "rating": "CFI",
+ "title": "Flight Instructor (CFI) Syllabus",
+ "prefix": "fi",
+ "principles": [
+  "Lessons have names, not numbers. The order shown is the recommended order.",
+  "A lesson is finished when its Done when line is met. If it isn't, the lesson repeats.",
+  "The applicant teaches every lesson. You play the student, and you make the mistakes real students make.",
+  "Every maneuver gets a written lesson plan before it's flown: objective, elements, common errors, completion standards.",
+  "Flights are flown from the right seat from the first lesson on."
+ ],
+ "runningThrough": [
+  {
+   "id": "lessonplans",
+   "name": "Lesson plans",
+   "detail": "The applicant builds a binder (or app folder) of lesson plans for every ACS task as the syllabus goes. Check two or three each lesson."
+  },
+  {
+   "id": "kt",
+   "name": "Knowledge tests",
+   "detail": "FOI and FIA taken any time before the mock oral. FOI is waived for some certificated teachers (61.185(a)(1))."
+  },
+  {
+   "id": "rightseat",
+   "name": "Right seat",
+   "detail": "Every flight from the right seat, including landings."
+  }
+ ],
+ "stages": [
+  {
+   "id": "stage-1",
+   "order": [
+    "FG1",
+    "FG2",
+    "fi-s1-right-seat",
+    "FG3",
+    "FG4",
+    "FG5",
+    "fi-s1-teach-fundamentals",
+    "FG6",
+    "fi-s1-stage-check"
+   ],
+   "name": "Fundamentals of Instructing",
+   "summary": "The FOI, lesson planning and the instructor's responsibilities, taught by the applicant. Ends with a stage check oral.",
+   "groundModules": [
+    {
+     "id": "FG1",
+     "name": "Human Behavior & Communication",
+     "due": "Before Right Seat Transition",
+     "covers": [
+      "Control of human behavior and defense mechanisms",
+      "Maslow's hierarchy of needs",
+      "Student emotional reactions: anxiety, stress, abnormal reactions",
+      "Effective communication: source, symbols, receiver",
+      "Barriers to communication and how to get past them"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 1, 3"
+     ],
+     "oralCheck": [
+      "Name three defense mechanisms and how you'd see them in a student.",
+      "How does Maslow's hierarchy apply to a student who just failed a stage check?",
+      "What are signs of a student under too much stress, and what do you do?",
+      "What are the barriers to effective communication?",
+      "How do you check that a student actually understood what you said?"
+     ]
+    },
+    {
+     "id": "FG2",
+     "name": "The Learning Process",
+     "due": "Before Right Seat Transition",
+     "covers": [
+      "Learning theory: behaviorism, cognitivism, constructivism",
+      "Domains of learning and levels of learning (rote, understanding, application, correlation)",
+      "Laws of learning",
+      "Perceptions and insight",
+      "Memory, forgetting and transfer of learning",
+      "Learning plateaus and how to handle them"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 2"
+     ],
+     "oralCheck": [
+      "What are the levels of learning? Give a flying example of each.",
+      "What are the domains of learning?",
+      "Name the laws of learning and how you'd use one in a lesson.",
+      "Why do students forget, and how do you prevent it?",
+      "Your student has made no progress on landings in three lessons. What's going on and what do you do?"
+     ]
+    },
+    {
+     "id": "FG3",
+     "name": "The Teaching Process & Methods",
+     "due": "Before Teaching the Fundamentals",
+     "covers": [
+      "Preparation, presentation, application, assessment",
+      "Teaching methods: lecture, guided discussion, demonstration-performance, drill and practice",
+      "Telling and doing technique",
+      "Scenario-based training and single-pilot resource management",
+      "Integrated flight instruction"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 4, 5, 8"
+     ],
+     "oralCheck": [
+      "What are the steps of the demonstration-performance method?",
+      "Walk me through the telling-and-doing technique for steep turns.",
+      "When would you use a guided discussion instead of a lecture?",
+      "What is scenario-based training? Give me one for a cross-country lesson.",
+      "What's integrated flight instruction?"
+     ]
+    },
+    {
+     "id": "FG4",
+     "name": "Assessment & Critique",
+     "due": "Before Teaching the Fundamentals",
+     "covers": [
+      "Purpose of assessment",
+      "Traditional vs. authentic assessment",
+      "Learner-centered grading",
+      "Oral questioning: good and bad questions",
+      "Collaborative critique and other critique methods"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 5"
+     ],
+     "oralCheck": [
+      "What makes a good oral question?",
+      "What's the difference between traditional and authentic assessment?",
+      "How would you debrief a student after a bad landing lesson?",
+      "What should a critique be? What should it never be?",
+      "How do you know a student is ready to solo?"
+     ]
+    },
+    {
+     "id": "FG5",
+     "name": "Lesson Planning & Course Development",
+     "due": "Before Teaching the Fundamentals",
+     "covers": [
+      "Course of training, syllabus, lesson plan",
+      "Building blocks of learning",
+      "Objectives and completion standards",
+      "Parts of a lesson plan",
+      "Using a lesson plan in flight"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 6"
+     ],
+     "oralCheck": [
+      "What are the parts of a lesson plan?",
+      "How is a syllabus different from a lesson plan?",
+      "What makes a good completion standard?",
+      "Teach me your lesson plan for slow flight in five minutes.",
+      "What would you change in a lesson plan for a student who's struggling?"
+     ]
+    },
+    {
+     "id": "FG6",
+     "name": "Instructor Responsibilities, Endorsements & Risk Management",
+     "due": "Before Stage 1 Check",
+     "covers": [
+      "Helping students learn and the instructor as a role model",
+      "Professionalism and ethics",
+      "Endorsements and logbook entries (AC 61-65)",
+      "Recommending for knowledge and practical tests (61.39, 61.103)",
+      "CFI privileges and limitations (61.193, 61.195)",
+      "Risk management and teaching ADM"
+     ],
+     "sources": [
+      "Aviation Instructor's Handbook ch. 7, 9",
+      "AC 61-65 (current)",
+      "14 CFR 61.189, 61.193, 61.195, 61.197"
+     ],
+     "oralCheck": [
+      "Write me the solo endorsement for a student going to KBMC.",
+      "What are your limitations as a new CFI (61.195)?",
+      "How many hours can you instruct in 24 hours?",
+      "What records do you have to keep and for how long?",
+      "How do you renew your CFI certificate?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "fi-s1-right-seat",
+     "name": "Right Seat Transition",
+     "objective": "Fly every private maneuver and landing from the right seat.",
+     "doneWhen": "Flies all private maneuvers to private ACS standards from the right seat and lands consistently from the right seat.",
+     "briefing": [
+      "Sight picture from the right seat",
+      "Hand placement and switching hands",
+      "Landings from the right seat",
+      "Positive exchange of controls"
+     ],
+     "homework": [
+      "FG1",
+      "FG2"
+     ],
+     "groundPrereqs": [
+      "FG1",
+      "FG2"
+     ]
+    },
+    {
+     "id": "fi-s1-teach-fundamentals",
+     "name": "Teaching the Fundamentals",
+     "objective": "The applicant teaches the four fundamentals, trim and the effects of controls to a student (you).",
+     "doneWhen": "Teaches each item with a lesson plan using demonstration-performance, catches and corrects the student's errors, and gives a useful debrief.",
+     "briefing": [
+      "Demonstration-performance in the airplane",
+      "Talking while flying",
+      "Catching student errors early",
+      "Debrief"
+     ],
+     "homework": [
+      "Write the lesson plan and teach it to me on the ground first: straight and level, climbs, descents, turns"
+     ],
+     "groundPrereqs": [
+      "FG3",
+      "FG4",
+      "FG5"
+     ]
+    },
+    {
+     "id": "fi-s1-stage-check",
+     "name": "Stage 1 Check (FOI Oral)",
+     "objective": "Another CFI gives a mock FOI oral and watches the applicant teach a lesson on the ground.",
+     "doneWhen": "Answers FOI questions with flying examples and teaches a ground lesson from a lesson plan to standard.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [
+      "FG1",
+      "FG2",
+      "FG3",
+      "FG4",
+      "FG5",
+      "FG6"
+     ],
+     "checkedBy": "another CFI",
+     "steps": [
+      "FOI scenario questions",
+      "Teach a ground lesson from a lesson plan",
+      "Write an endorsement"
+     ]
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-2",
+   "order": [
+    "FG7",
+    "fi-s2-teach-slow-flight-stalls",
+    "FG8",
+    "fi-s2-spins",
+    "fi-s2-teach-performance",
+    "fi-s2-teach-takeoffs-landings",
+    "fi-s2-teach-emergencies-instruments"
+   ],
+   "name": "Teaching the Maneuvers",
+   "summary": "The applicant teaches every flight maneuver from the right seat, plus spin training and the technical subject areas.",
+   "groundModules": [
+    {
+     "id": "FG7",
+     "name": "Technical Subject Areas",
+     "due": "Before Teaching Slow Flight & Stalls",
+     "covers": [
+      "Aerodynamics and the four forces",
+      "Stalls, spins and load factor",
+      "Aircraft systems, performance and weight & balance",
+      "Weather and airspace",
+      "Regulations and publications",
+      "Navigation and flight planning"
+     ],
+     "sources": [
+      "Pilot's Handbook of Aeronautical Knowledge",
+      "Airplane Flying Handbook",
+      "AIM"
+     ],
+     "oralCheck": [
+      "Teach me why an airplane stalls.",
+      "Teach me how to read a sectional around KOGD.",
+      "Explain left-turning tendencies like I'm a new student.",
+      "Teach me weight and balance with our airplane's numbers.",
+      "Teach me the airspace a student will fly through on the Wendover cross-country."
+     ]
+    },
+    {
+     "id": "FG8",
+     "name": "Stalls & Spins",
+     "due": "Before Spin Training",
+     "covers": [
+      "Stall and spin aerodynamics",
+      "Spin phases: incipient, developed, recovery",
+      "PARE recovery",
+      "Stall/spin accidents and how they happen",
+      "Spin endorsement (61.183(i)) and aircraft limitations"
+     ],
+     "sources": [
+      "Airplane Flying Handbook ch. 5",
+      "AC 61-67 (Stall and Spin Awareness Training)",
+      "14 CFR 61.183(i)"
+     ],
+     "oralCheck": [
+      "What has to happen for an airplane to spin?",
+      "Walk me through PARE.",
+      "What are the phases of a spin?",
+      "Where do stall/spin accidents happen most, and why?",
+      "What does the spin endorsement say and who can give it?"
+     ]
+    }
+   ],
+   "flightLessons": [
+    {
+     "id": "fi-s2-teach-slow-flight-stalls",
+     "name": "Teaching Slow Flight & Stalls",
+     "objective": "The applicant teaches slow flight, power-off and power-on stalls, and stall demonstrations.",
+     "doneWhen": "Teaches each from a lesson plan, demonstrates to ACS standards while explaining, and safely handles your induced errors (crossed controls, late recovery).",
+     "briefing": [
+      "Demonstrating and explaining at the same time",
+      "Common student errors",
+      "Safety: altitude, clearing turns, when to take the controls"
+     ],
+     "homework": [
+      "Write the lesson plan and teach it to me on the ground first: slow flight and stalls",
+      "FG7"
+     ],
+     "groundPrereqs": [
+      "FG7"
+     ]
+    },
+    {
+     "id": "fi-s2-spins",
+     "name": "Spin Training",
+     "objective": "Spin entries and recoveries in a spin-approved airplane for the 61.183(i) endorsement.",
+     "doneWhen": "Recognizes and recovers from incipient and developed spins in both directions, and can teach the recovery.",
+     "briefing": [
+      "Spin entry",
+      "Recovery (PARE)",
+      "Teaching spin awareness"
+     ],
+     "homework": [
+      "FG8"
+     ],
+     "groundPrereqs": [
+      "FG8"
+     ],
+     "cfiNote": "Only in an airplane approved for spins, with a CFI experienced in spin training. Both occupants wear parachutes if required by 91.307."
+    },
+    {
+     "id": "fi-s2-teach-performance",
+     "name": "Teaching Performance & Ground Reference",
+     "objective": "The applicant teaches steep turns, ground reference maneuvers, and the commercial maneuvers.",
+     "doneWhen": "Teaches each maneuver from a lesson plan, flies demonstrations to commercial standards and diagnoses your errors.",
+     "briefing": [
+      "Steep turns",
+      "Turns around a point, S-turns, rectangular course",
+      "Chandelles, lazy eights, eights on pylons, steep spirals"
+     ],
+     "homework": [
+      "Write the lesson plan and teach it to me on the ground first: steep turns and ground reference"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "fi-s2-teach-takeoffs-landings",
+     "name": "Teaching Takeoffs & Landings",
+     "objective": "The applicant teaches every takeoff and landing type and go-arounds from the right seat.",
+     "doneWhen": "Teaches normal, crosswind, short and soft field takeoffs and landings, slips and go-arounds, demonstrating to standard and fixing your errors before they're unsafe.",
+     "briefing": [
+      "Talking a student through the pattern",
+      "When to take the controls",
+      "Common landing errors and the fix for each",
+      "Forward slip and power-off 180"
+     ],
+     "homework": [
+      "Write the lesson plan and teach it to me on the ground first: normal and crosswind landings"
+     ],
+     "groundPrereqs": []
+    },
+    {
+     "id": "fi-s2-teach-emergencies-instruments",
+     "name": "Teaching Emergencies & Basic Instruments",
+     "objective": "The applicant teaches emergencies and basic attitude instrument flying.",
+     "doneWhen": "Teaches engine failures, emergency descent, systems failures and basic instrument maneuvers with unusual attitudes from lesson plans.",
+     "briefing": [
+      "Simulating emergencies safely",
+      "Basic instrument scan",
+      "Unusual attitude recovery"
+     ],
+     "homework": [
+      "Write the lesson plan and teach it to me on the ground first: engine failure and unusual attitudes"
+     ],
+     "groundPrereqs": []
+    }
+   ],
+   "gates": []
+  },
+  {
+   "id": "stage-3",
+   "order": [
+    "fi-kt-foi",
+    "fi-kt-fia",
+    "fi-gate-mock-oral",
+    "fi-s3-acs-review",
+    "fi-s3-mock-checkride"
+   ],
+   "name": "Checkride Prep",
+   "summary": "Knowledge tests, the mock oral, ACS review and the mock checkride.",
+   "groundModules": [],
+   "flightLessons": [
+    {
+     "id": "fi-s3-acs-review",
+     "name": "ACS Review",
+     "objective": "Teach and fly each ACS task the applicant is weakest on, as many lessons as needed.",
+     "doneWhen": "Every ACS task taught and flown to standard at least once within the last few lessons.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "repeatable": true,
+     "eachFlight": "Pick the 2 or 3 weakest tasks from the last flight and the mock oral.",
+     "requirement": "Counts toward the 3 hr of practical test prep within 2 calendar months (61.39(a)(6))."
+    },
+    {
+     "id": "fi-s3-mock-checkride",
+     "name": "Mock Checkride",
+     "objective": "A full CFI checkride flown by another CFI: oral, lesson plans and flight.",
+     "doneWhen": "Every task taught and flown to ACS standards. Tasks that don't meet ACS go back to ACS Review for just that task.",
+     "briefing": [],
+     "homework": [],
+     "groundPrereqs": [],
+     "checkedBy": "another CFI",
+     "profile": [
+      "FOI scenario questions",
+      "Teach a technical subject on the ground",
+      "Teach a maneuver on the ground, then in the air",
+      "Slow flight and stalls",
+      "Performance and ground reference maneuvers",
+      "Emergencies",
+      "Every takeoff and landing type from the right seat"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "id": "fi-gate-mock-oral",
+     "name": "Mock Oral",
+     "detail": "Run the CFI mock oral in the Mocks tab. Weak areas reviewed before the mock checkride."
+    }
+   ],
+   "knowledgeTest": {
+    "id": "fi-kt-fia",
+    "name": "FIA knowledge test passed",
+    "timing": "Any time before the mock oral.",
+    "before": "Knowledge test endorsement (61.35(a)(1), 61.183(f)).",
+    "after": "Review every missed ACS code with the applicant."
+   },
+   "extraTests": [
+    {
+     "id": "fi-kt-foi",
+     "name": "FOI knowledge test passed",
+     "timing": "Any time before the mock oral. Not needed for some certificated teachers (61.185(a)(1)).",
+     "before": "Knowledge test endorsement (61.35(a)(1), 61.183(d)).",
+     "after": "Review every missed ACS code with the applicant."
+    }
+   ]
+  }
+ ],
+ "checklists": [
+  {
+   "after": "stage-3",
+   "id": "pride",
+   "n": "Before the checkride",
+   "note": "Confirm each one before booking the examiner.",
+   "items": [
+    [
+     "foi",
+     "FOI knowledge test passed (or exempt under 61.185(a)(1))"
+    ],
+    [
+     "fia",
+     "FIA knowledge test passed, missed codes reviewed and endorsed"
+    ],
+    [
+     "fund",
+     "Fundamentals of instructing endorsement (61.185(a)(1))"
+    ],
+    [
+     "areas",
+     "Flight training in the areas of operation endorsement (61.183(g), 61.187)"
+    ],
+    [
+     "spin",
+     "Spin training endorsement (61.183(i))"
+    ],
+    [
+     "prep3",
+     "3 hr of practical test prep within 2 calendar months"
+    ],
+    [
+     "e39",
+     "Practical test endorsement (61.39)"
+    ],
+    [
+     "lp",
+     "Lesson plans complete for every ACS task"
+    ],
+    [
+     "cert",
+     "Commercial certificate with instrument rating (61.183(c))"
+    ],
+    [
+     "8710",
+     "IACRA 8710-1 reviewed and signed"
+    ],
+    [
+     "acft",
+     "Aircraft logbooks tabbed"
+    ],
+    [
+     "ride",
+     "Checkride"
+    ]
+   ]
+  }
+ ]
+}
