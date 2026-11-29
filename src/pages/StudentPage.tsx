@@ -782,11 +782,8 @@ function TailPicker({ student, value, onChange }: { student: Student; value: str
     <label className="f">Tail
       <select value={all.has(value) ? value : ""} onChange={(ev) => (ev.target.value === "__other" ? setTyping(true) : onChange(ev.target.value))}>
         <option value="">Choose…</option>
-        {groups.map((g) => (
-          <optgroup key={g.name} label={g.name}>
-            {g.tails.map((t) => <option key={t} value={t}>{t}</option>)}
-          </optgroup>
-        ))}
+        {/* Just the tail numbers: the aircraft type is already in the student's profile and the Aircraft page. */}
+        {[...new Set(groups.flatMap((g) => g.tails))].sort().map((tn) => <option key={tn} value={tn}>{tn}</option>)}
         <option value="__other">Other (type it)…</option>
       </select>
     </label>
