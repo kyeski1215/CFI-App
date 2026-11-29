@@ -924,3 +924,6 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 .srtag.sr-W { background: var(--warn, #b7791f); }
 .srtag.sr-U { background: var(--bad); }
 button.lrow { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* Keep the floating tab bar on its own layer, and hide it while the keyboard is up on phones (see lib/fixedBars.ts). */
+.tabbar { transform: translateZ(0); -webkit-transform: translateZ(0); }
+@media (hover: none) and (pointer: coarse) { html.typing .tabbar { display: none; } }

@@ -8,12 +8,14 @@ import { initUpdates } from "./lib/updates";
 import "./styles.css";
 import { applyAccent, applyTheme } from "./lib/theme";
 import { initMigrations } from "./lib/migrate";
+import { guardFixedBars } from "./lib/fixedBars";
 
 applyAccent();
 applyTheme();
 initSync();
 initMigrations();
 initUpdates();
+guardFixedBars();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
