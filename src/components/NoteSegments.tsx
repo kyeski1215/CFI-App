@@ -104,9 +104,61 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
   const patch = (id: string, p: Partial<NoteSeg>) => save(segs.map((g) => (g.id === id ? { ...g, ...p } : g)));
   const drop = (id: string) => save(segs.filter((g) => g.id !== id));
   const move = (i: number, d: -1 | 1) => {
+    if (i + d < 0 || i + d >= segs.length) return;
     const n = [...segs];
     [n[i], n[i + d]] = [n[i + d], n[i]];
     save(n);
+  };
+
+  /* ---- drag a section by its grip to reorder ---- */
+  const els = useRef(new Map<string, HTMLDivElement>());
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number } | null>(null);
+  const dragInfo = useRef<{ startY: number; mids: number[]; tops: number[]; h: number; gap: number } | null>(null);
+  const startDrag = (ev: React.PointerEvent, i: number) => {
+    ev.preventDefault();
+    (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+    const rects = segs.map((g) => els.current.get(g.id)!.getBoundingClientRect());
+    const sy = window.scrollY;
+    dragInfo.current = {
+      startY: ev.clientY + sy,
+      mids: rects.map((r) => r.top + sy + r.height / 2),
+      tops: rects.map((r) => r.top + sy),
+      h: rects[i].height,
+      gap: rects.length > 1 ? Math.max(0, (rects[1].top - rects[0].bottom)) : 6,
+    };
+    setDrag({ id: segs[i].id, from: i, to: i, dy: 0 });
+  };
+  const moveDrag = (ev: React.PointerEvent) => {
+    const d = dragInfo.current;
+    if (!drag || !d) return;
+    // Scroll the page when dragging near the top or bottom of the screen.
+    if (ev.clientY < 90) window.scrollBy(0, -14);
+    else if (ev.clientY > window.innerHeight - 120) window.scrollBy(0, 14);
+    const dy = ev.clientY + window.scrollY - d.startY;
+    const center = d.mids[drag.from] + dy;
+    let to = 0;
+    d.mids.forEach((m, j) => { if (j !== drag.from && m < center) to++; });
+    setDrag({ ...drag, to, dy });
+  };
+  const endDrag = () => {
+    if (drag && drag.to !== drag.from) {
+      const n = [...segs];
+      const [g] = n.splice(drag.from, 1);
+      n.splice(drag.to, 0, g);
+      save(n);
+    }
+    setDrag(null);
+    dragInfo.current = null;
+  };
+  /** How far each section shifts while another one is being dragged past it. */
+  const shift = (j: number) => {
+    const d = dragInfo.current;
+    if (!drag || !d) return 0;
+    if (j === drag.from) return drag.dy;
+    const step = d.h + d.gap;
+    if (drag.from < drag.to && j > drag.from && j <= drag.to) return -step;
+    if (drag.from > drag.to && j < drag.from && j >= drag.to) return step;
+    return 0;
   };
   const filled = segs.filter((g) => g.text.trim()).length;
   const groups = ifr ? IFR_GROUPS : VFR_GROUPS;
@@ -115,8 +167,11 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
     <div className="full segs">
       <div className="row"><span className="kv">Notes by part of the flight</span><span className="spacer" /><span className="small muted">{filled ? `${filled} of ${segs.length} written` : "Empty ones are skipped"}</span></div>
       {segs.map((g, i) => (
-        <Seg key={g.id} g={g} ifr={ifr} first={i === 0} last={i === segs.length - 1} focus={focus} onFocused={() => setFocus(null)}
-          onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)} />
+        <Seg key={g.id} g={g} ifr={ifr} focus={focus} onFocused={() => setFocus(null)}
+          onChange={(p) => patch(g.id, p)} onRemove={() => drop(g.id)} onMove={(d) => move(i, d)} onDoneAp={() => setFocus(g.id)}
+          elRef={(el) => { if (el) els.current.set(g.id, el); else els.current.delete(g.id); }}
+          shift={shift(i)} dragging={drag?.id === g.id} anyDrag={!!drag}
+          grip={{ onPointerDown: (ev) => startDrag(ev, i), onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag }} />
       ))}
       <div className="segadd">
         {(ifr ? ["Approach", "Landing"] : [APLD]).map((p) => (
@@ -145,9 +200,11 @@ export default function NoteSegments({ e, set, goal }: { e: LogEntry; set: (p: P
   );
 }
 
-function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove, onDoneAp }: {
-  g: NoteSeg; ifr: boolean; first: boolean; last: boolean; focus: string | null; onFocused: () => void;
+type GripHandlers = Pick<React.DOMAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel">;
+function Seg({ g, ifr, focus, onFocused, onChange, onRemove, onMove, onDoneAp, elRef, shift, dragging, anyDrag, grip }: {
+  g: NoteSeg; ifr: boolean; focus: string | null; onFocused: () => void;
   onChange: (p: Partial<NoteSeg>) => void; onRemove: () => void; onMove: (d: -1 | 1) => void; onDoneAp: () => void;
+  elRef: (el: HTMLDivElement | null) => void; shift: number; dragging: boolean; anyDrag: boolean; grip: GripHandlers;
 }) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const lab = useRef<HTMLInputElement>(null);
@@ -172,13 +229,16 @@ function Seg({ g, ifr, first, last, focus, onFocused, onChange, onRemove, onMove
   };
   const apts = [...HOME_APTS, ...recentApts()];
   return (
-    <div className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "")}>
+    <div ref={elRef} className={"seg" + (g.text.trim() || g.r ? " on" : "") + (g.r ? " r" + g.r : "") + (dragging ? " lifted" : "") + (anyDrag && !dragging ? " shifting" : "")}
+      style={shift ? { transform: `translateY(${shift}px)` } : undefined}>
       <div className="seghead">
+        <button type="button" className="seggrip" aria-label={`Drag to reorder ${g.label || "section"} (or use the arrow keys)`} {...grip}
+          onKeyDown={(ev) => { if (ev.key === "ArrowUp") { ev.preventDefault(); onMove(-1); } if (ev.key === "ArrowDown") { ev.preventDefault(); onMove(1); } }}>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+        </button>
         <input ref={lab} className="seglabel" value={g.label} placeholder="Name this part" aria-label="Section name" onChange={(ev) => onChange({ label: ev.target.value })} />
         <span className="segtools">
           {isAp && !picking && <button type="button" className="segchange" onClick={() => setPicking(true)}>Change</button>}
-          <button type="button" aria-label={`Move ${g.label || "section"} up`} disabled={first} onClick={() => onMove(-1)}>↑</button>
-          <button type="button" aria-label={`Move ${g.label || "section"} down`} disabled={last} onClick={() => onMove(1)}>↓</button>
           <button type="button" aria-label={`Remove ${g.label || "section"}`} onClick={onRemove}>×</button>
         </span>
       </div>
