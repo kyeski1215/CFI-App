@@ -27,7 +27,7 @@ export type TextMode = "full" | "short";
 
 /**
  * The debrief text for a lesson, built from your ✓/✗ ratings, notes and syllabus grade.
- * Full: a coaching tip for each thing to work on, your notes tied to the skill they're about, a chair-fly line.
+ * Full: your notes tied to the skill they're about. Nothing is added that you didn't write.
  * Short: a few lines for a routine flight.
  */
 export function studentText(s: Student, e: LogEntry, mode: TextMode = "full") {
@@ -77,11 +77,9 @@ export function studentText(s: Student, e: LogEntry, mode: TextMode = "full") {
     if (mode === "short") parts.push(`To work on: ${list(work.map((k) => tipFor(k).say))}.`);
     else {
       const lines = work.map((k) => {
+        // Only your own notes: no stock coaching tips.
         const notes = (tied.get(k) ?? []).join(" ");
-        const tip = tipFor(k).tip;
-        const lower = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
-        const tipText = tip ? (notes ? "Next time: " + lower(tip) : tip) : "";
-        return `- ${headName(k)}: ${[notes, tipText].filter(Boolean).join(" ")}`.trim();
+        return notes ? `- ${headName(k)}: ${notes}` : `- ${headName(k)}`;
       });
       parts.push("To work on:\n" + lines.join("\n"));
     }
@@ -90,11 +88,6 @@ export function studentText(s: Student, e: LogEntry, mode: TextMode = "full") {
   if (mode === "full" && loose.length) parts.push((good.length || work.length ? "Also: " : "") + loose.join(" "));
   if (mode === "short" && !good.length && !work.length && loose.length) parts.push(loose.slice(0, 2).join(" "));
 
-  if (mode === "full") {
-    const chair = work.map((k) => tipFor(k).chair).filter(Boolean).slice(0, 2) as string[];
-    if (chair.length === 1) parts.push(`Chair fly before next time: ${chair[0]}.`);
-    else if (chair.length) parts.push("Chair fly before next time:\n" + chair.map((c) => "- " + c.charAt(0).toUpperCase() + c.slice(1)).join("\n"));
-  }
 
   // The syllabus grade you gave this lesson in the log form.
   const m = e.syl ? guideMark(s, e.syl)?.m : undefined;
@@ -190,9 +183,6 @@ function sectionedText(s: Student, e: LogEntry, segs: NonNullable<LogEntry["segs
     let wins = foldPraise(sens.filter(isPraise).map(tidy));
     if (o.mode === "short") { fixes = fixes.slice(0, 2); wins = wins.slice(0, 1); }
     const lines = [...fixes.map((x) => "• " + x), ...wins.map((x) => "✅ " + x.replace(/\.$/, ""))];
-    // A section rated Work on / Unsatisfactory gets the coaching tip for its skill (full texts only).
-    const tip = skill && (g.r === "W" || g.r === "U") && o.mode === "full" ? tipFor(skill).tip : undefined;
-    if (tip) lines.push("💡 Next time: " + (/^[A-Z][a-z]/.test(tip) ? tip.charAt(0).toLowerCase() + tip.slice(1) : tip));
     if (g.r === "S" && !lines.length) lines.push("✅ Meets the ACS standard");
     const head = sectionHead(g.label, g.text) + (g.r ? ` · ${SEG_RATING_LABEL[g.r].toUpperCase()}` : "");
     if (lines.length) parts.push(head + "\n" + lines.join("\n"));
@@ -203,12 +193,10 @@ function sectionedText(s: Student, e: LogEntry, segs: NonNullable<LogEntry["segs
     const extraWork = o.work.filter((k) => !mentioned.has(k));
     const extraGood = o.good.filter((k) => !mentioned.has(k));
     const lines = [
-      ...extraWork.map((k) => `• ${headName(k)}${tipFor(k).tip ? ": " + tipFor(k).tip : ""}`),
+      ...extraWork.map((k) => `• ${headName(k)}: work on`),
       ...(extraGood.length ? [`✅ Good ${list(extraGood.map((k) => tipFor(k).say))}`] : []),
     ];
     if (lines.length) parts.push("ALSO\n" + lines.join("\n"));
-    const chair = o.work.map((k) => tipFor(k).chair).filter(Boolean).slice(0, 2) as string[];
-    if (chair.length) parts.push("CHAIR FLY\n" + chair.map((c) => "• " + c.charAt(0).toUpperCase() + c.slice(1)).join("\n"));
   }
 
   const m = e.syl ? guideMark(s, e.syl)?.m : undefined;
