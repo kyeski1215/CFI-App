@@ -40,3 +40,26 @@ export function guardFixedBars() {
   }
   window.addEventListener("orientationchange", nudge);
 }
+
+/**
+ * While any pop-up sheet (.scrim) is open, freeze the page behind it so only the sheet scrolls.
+ * iPhone ignores overflow: hidden on the page, so the body is pinned in place and the scroll
+ * position is put back when the last sheet closes.
+ */
+export function lockScrollUnderSheets() {
+  let lockedAt: number | null = null;
+  const body = document.body;
+  const sync = () => {
+    const open = !!document.querySelector(".scrim");
+    if (open && lockedAt === null) {
+      lockedAt = window.scrollY;
+      Object.assign(body.style, { position: "fixed", top: `-${lockedAt}px`, left: "0", right: "0", width: "100%" });
+    } else if (!open && lockedAt !== null) {
+      const y = lockedAt;
+      lockedAt = null;
+      Object.assign(body.style, { position: "", top: "", left: "", right: "", width: "" });
+      window.scrollTo(0, y);
+    }
+  };
+  new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
+}

@@ -1012,3 +1012,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .defseg button { width: 32px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 15px; border-radius: 8px; cursor: pointer; }
 .defseg button:disabled { opacity: .3; }
 .defsegs { border: 1px solid var(--line); }
+/* A sheet scrolls on its own and doesn't hand its scroll to the page behind it. */
+.scrim { overscroll-behavior: contain; touch-action: none; }
+.scrim .modal { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
