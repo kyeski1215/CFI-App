@@ -23,7 +23,7 @@ export const OUTLINES: Outline[] = [
       "Load factor in turns", "Stalls", "Spins", "Maneuvering speed (Va)",
     ]],
     ["Aircraft systems", [
-      "The piston engine (four-stroke cycle)", "Ignition and magnetos", "Fuel system", "Carburetor and carburetor ice", "Mixture and leaning",
+      "The piston engine (four-stroke cycle)", "Ignition and magnetos", "Fuel system", "Carburetor and carburetor ice", "Fuel injection", "Mixture and leaning",
       "Oil system", "Electrical system", "Propellers", "Landing gear and brakes", "Flight controls and trim", "Flaps",
       "Pitot-static instruments", "Gyroscopic instruments", "Magnetic compass and its errors", "Glass cockpit (G1000)",
     ]],
