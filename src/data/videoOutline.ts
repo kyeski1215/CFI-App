@@ -11,7 +11,8 @@ const build = (prefix: string, rating: string, secs: [string, string[]][]): Outl
   rating,
   sections: secs.map(([name, topics]) => {
     const key = `${prefix}.${slug(name)}`;
-    return { key, name, topics: topics.map((t) => ({ key: `${key}.${slug(t)}`, name: t })) };
+    // "Name|old-slug" keeps a renamed topic's key, so videos already added to it stay attached.
+    return { key, name, topics: topics.map((t) => { const [n, k] = t.split("|"); return { key: `${key}.${k ?? slug(n)}`, name: n }; }) };
   }),
 });
 
@@ -25,7 +26,7 @@ export const OUTLINES: Outline[] = [
     ["Aircraft systems", [
       "The piston engine (four-stroke cycle)", "Ignition and magnetos", "Fuel system", "Carburetor and carburetor ice", "Fuel injection", "Mixture and leaning",
       "Oil system", "Electrical system", "Propellers", "Landing gear and brakes", "Flight controls and trim", "Flaps",
-      "Pitot-static instruments", "Gyroscopic instruments", "Magnetic compass and its errors", "Glass cockpit (G1000)",
+      "Pitot-static instruments", "Gyroscopic instruments", "Magnetic compass and its errors", "Glass cockpit and ADAHRS|glass-cockpit-g1000",
     ]],
     ["Performance & limitations", [
       "Density altitude", "Weight and balance", "Center of gravity", "Takeoff and landing performance charts", "Climb and cruise performance",
