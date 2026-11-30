@@ -280,9 +280,9 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
         </div>
       )}
       <section className="card coursehead">
-        <div className="row"><b>{rating} course</b><span className="spacer" /><span className="small muted">{filled} of {all.length} topics have a video</span></div>
+        <div className="row"><b>{rating} course</b><span className="spacer" /><span className="small muted">{filled} of {all.length} topics have a video or article</span></div>
         <Bar value={filled} total={all.length} />
-        {!editable && filled === 0 && <div className="small muted">Your instructor hasn't added videos for this course yet.</div>}
+        {!editable && filled === 0 && <div className="small muted">Your instructor hasn't added videos or articles for this course yet.</div>}
       </section>
       {outline.sections.map((sec) => {
         const n = sec.topics.filter((t) => bySlot.has(t.key)).length;
@@ -302,11 +302,11 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
                     <div className="ctopic-h">
                       <span className="ctopic-n">{ti + 1}</span>
                       <span className="ctopic-t">{t.name}</span>
-                      {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: t, section: sec.name })}>{vids.length ? "+ Another" : "+ Add video"}</button>}
+                      {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: t, section: sec.name })}>{vids.length ? "+ Another" : "+ Add"}</button>}
                     </div>
                     {vids.map((v) => (
                       <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
-                        {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link">↗</span>}
+                        {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link cvid-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg><small>{hostOf(v.url)}</small></span>}
                         <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
                         {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: t, section: sec.name, item: v }); }}>✎</button>}
                       </a>
@@ -318,12 +318,12 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
                 <div className={"ctopic creview" + (reviewVids.length ? " has" : "")}>
                   <div className="ctopic-h">
                     <span className="ctopic-n" aria-hidden="true">↻</span>
-                    <span className="ctopic-t"><b>Section review</b><small>One video that covers all of {sec.name}, to watch after the topics</small></span>
-                    {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: review, section: sec.name })}>{reviewVids.length ? "+ Another" : "+ Add video"}</button>}
+                    <span className="ctopic-t"><b>Section review</b><small>One video or article that covers all of {sec.name}, for after the topics</small></span>
+                    {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: review, section: sec.name })}>{reviewVids.length ? "+ Another" : "+ Add"}</button>}
                   </div>
                   {reviewVids.map((v) => (
                     <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
-                      {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link">↗</span>}
+                      {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link cvid-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg><small>{hostOf(v.url)}</small></span>}
                       <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
                       {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: review, section: sec.name, item: v }); }}>✎</button>}
                     </a>
@@ -367,11 +367,11 @@ function SlotVideo({ topic, section, rating, item, onClose }: { topic: OutlineTo
         else create<Resource>("resources", fields);
         onClose();
       }}>
-        <label className="f full">YouTube link
-          <input autoFocus={!item} required value={url} placeholder="Paste the video link" onChange={(e) => setUrl(e.target.value)} onBlur={(e) => lookup(e.target.value)} />
+        <label className="f full">Link
+          <input autoFocus={!item} required value={url} placeholder="Paste a YouTube video or article link" onChange={(e) => setUrl(e.target.value)} onBlur={(e) => lookup(e.target.value)} />
         </label>
         <label className="f full">Title{looking ? " (looking up…)" : ""}
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={topic.name} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={url && !youtubeId(norm(url)) ? "Article title" : topic.name} />
         </label>
         <label className="f full">Note (optional)
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Watch the first 8 minutes" />
@@ -393,8 +393,8 @@ function SlotVideo({ topic, section, rating, item, onClose }: { topic: OutlineTo
 function VideoDisclaimer() {
   return (
     <footer className="vdisclaim small muted">
-      <p>Videos open on YouTube and belong to their creators. This app and your instructor aren't affiliated with or endorsed by them.</p>
-      <p>These videos are study material only. They don't replace ground or flight instruction from your instructor, the FAA handbooks, or the regulations, and watching them isn't logged training. If a video disagrees with the FAR/AIM or your instructor, go with the FAR/AIM and your instructor.</p>
+      <p>Videos and articles open on their own sites and belong to their creators. This app and your instructor aren't affiliated with or endorsed by them.</p>
+      <p>They are study material only. They don't replace ground or flight instruction from your instructor, the FAA handbooks, or the regulations, and watching or reading them isn't logged training. If one disagrees with the FAR/AIM or your instructor, go with the FAR/AIM and your instructor.</p>
     </footer>
   );
 }

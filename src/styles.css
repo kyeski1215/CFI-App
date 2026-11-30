@@ -1069,3 +1069,6 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .creview .cvid { margin-left: 0; }
 .vdisclaim { margin-top: 8px; padding: 12px 4px 0; border-top: .5px solid var(--line); line-height: 1.45; }
 .vdisclaim p { margin: 0 0 6px; }
+.cvid-art { flex-direction: column; gap: 2px; color: var(--accent); background: var(--accent-soft) !important; }
+.cvid-art svg { width: 26px; height: 26px; }
+.cvid-art small { font-size: 9.5px; color: var(--muted); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
