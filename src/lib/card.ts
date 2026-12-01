@@ -34,7 +34,7 @@ export interface StudentCard {
   /** Your replies to the student's in-app questions, by question id. */
   replies?: Record<string, { text: string; at: string; inPerson?: boolean }>;
   /** Your edits to ground-module names, sources and oral-check questions, for the student's flashcards. */
-  oralEdits?: Record<string, { name?: string; sources?: string[]; oralCheck?: string[] }>;
+  oralEdits?: Record<string, { name?: string; sources?: string[]; oralCheck?: string[]; oralAnswers?: string[] }>;
   /** Your school's name and logo, from Settings. */
   school?: { name?: string; logo?: string };
   /** Set on the student's device from the shared row: who shared it, and the card id. Not published. */
@@ -48,8 +48,8 @@ export const logKey = (e: { date: string; kind: string; lesson?: string }) => `$
 function groundEdits() {
   const out: NonNullable<StudentCard["oralEdits"]> = {};
   for (const [id, e] of Object.entries(pplEdits())) {
-    if (pplOriginal(id)?.kind !== "ground" || !(e.name || e.sources || e.oralCheck)) continue;
-    out[id] = { name: e.name, sources: e.sources, oralCheck: e.oralCheck };
+    if (pplOriginal(id)?.kind !== "ground" || !(e.name || e.sources || e.oralCheck || e.oralAnswers)) continue;
+    out[id] = { name: e.name, sources: e.sources, oralCheck: e.oralCheck, oralAnswers: e.oralAnswers };
   }
   return Object.keys(out).length ? out : undefined;
 }

@@ -7,7 +7,7 @@ import { fmtDate } from "../../lib/store";
 import { AskSheet, StudentGate, instructorName } from "./shared";
 
 export default function Review() {
-  return <StudentGate title="Review">{(c) => <ReviewBody c={c} />}</StudentGate>;
+  return <StudentGate title="Debriefs">{(c) => <ReviewBody c={c} />}</StudentGate>;
 }
 
 type Entry = StudentCard["log"][number];
@@ -29,7 +29,7 @@ function ReviewBody({ c }: { c: StudentCard }) {
 
   return (
     <>
-      <h1>Review</h1>
+      <h1>Debriefs</h1>
       <div className="chips" role="tablist" aria-label="Review">
         {(["Debriefs", "Work on", "Questions"] as const).map((t) => (
           <button key={t} role="tab" className="chip" aria-pressed={tab === t} aria-selected={tab === t} onClick={() => setTab(t)}>

@@ -15,6 +15,9 @@ export interface Activity {
   cards?: Record<string, CardProgress>; // flashcard id → progress
   studied?: Record<string, number>; // date → cards studied that day
   questions?: AskedQuestion[];
+  watched?: Record<string, string>; // course video/article url → date opened or marked watched
+  daily?: Record<string, string>; // date → when the 10-minute session was finished
+  flown?: Record<string, string>; // chair-fly flow id → date last run through
 }
 
 /** Combine two copies (e.g. phone and laptop): keep every question, the newest flashcard state, the most studied. */
@@ -32,6 +35,9 @@ export function mergeActivity(a: Activity = {}, b: Activity = {}): Activity {
     cards: later(a.cards, b.cards, (p, q) => p.seen > q.seen),
     studied: later(a.studied, b.studied, (p, q) => p > q),
     questions: [...qs.values()].sort((x, y) => x.at.localeCompare(y.at)),
+    watched: later(a.watched, b.watched, (p, q) => p > q),
+    daily: later(a.daily, b.daily, (p, q) => p > q),
+    flown: later(a.flown, b.flown, (p, q) => p > q),
   };
 }
 
@@ -116,6 +122,23 @@ export const togglePrep = (key: string) => (a: Activity): Activity => {
   else prep[key] = todayStr();
   return { ...a, prep };
 };
+export const markWatched = (url: string, on = true) => (a: Activity): Activity => {
+  const watched = { ...a.watched };
+  if (on) watched[url] = watched[url] ?? todayStr();
+  else delete watched[url];
+  return { ...a, watched };
+};
+export const markDaily = () => (a: Activity): Activity => ({ ...a, daily: { ...a.daily, [todayStr()]: new Date().toISOString() } });
+export const markFlown = (id: string) => (a: Activity): Activity => ({ ...a, flown: { ...a.flown, [id]: todayStr() } });
+/** Days in a row (ending today, or yesterday if today isn't done yet) with any studying, a video, or a chair fly. */
+export function streak(a: Activity) {
+  const days = new Set([...Object.keys(a.studied ?? {}), ...Object.keys(a.daily ?? {}), ...Object.values(a.watched ?? {}), ...Object.values(a.flown ?? {})]);
+  const d = new Date(todayStr() + "T12:00:00");
+  if (!days.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
 export const markReviewed = (key: string, on = true) => (a: Activity): Activity => {
   const reviewed = { ...a.reviewed };
   if (on) reviewed[key] = todayStr();

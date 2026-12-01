@@ -14,6 +14,8 @@ import Next from "./Next";
 import Progress from "./Progress";
 import Review from "./Review";
 import Study from "./Study";
+import Learn from "./Learn";
+import ChairFly from "./ChairFly";
 
 export default function StudentPreview() {
   const { id = "", tab = "next" } = useParams();
@@ -37,7 +39,7 @@ export default function StudentPreview() {
   const base = `/preview/${id}`;
   const pv: Preview = { card, act: row?.data ?? {}, base, blocked: () => toast("Preview only. Nothing was changed.") };
   const first = s.name.split(" ")[0] || "student";
-  const tabs = [["", "Next"], ["/review", "Review"], ["/study", "Study"], ["/progress", "Progress"]] as const;
+  const tabs = [["", "Today"], ["/learn", "Learn"], ["/review", "Debriefs"], ["/progress", "Me"]] as const;
   return (
     <PreviewCtx.Provider value={pv}>
       <div className="previewbar" role="status">
@@ -50,7 +52,7 @@ export default function StudentPreview() {
             <NavLink key={label} to={base + p} end={p === ""} className={({ isActive }) => "chip" + (isActive ? " on" : "")}>{label}</NavLink>
           ))}
         </nav>
-        {tab === "review" ? <Review /> : tab === "study" ? <Study /> : tab === "progress" ? <Progress /> : <Next />}
+        {tab === "review" ? <Review /> : tab === "study" ? <Study /> : tab === "learn" ? <Learn /> : tab === "chairfly" ? <ChairFly /> : tab === "progress" ? <Progress /> : <Next />}
       </div>
     </PreviewCtx.Provider>
   );

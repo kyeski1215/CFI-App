@@ -24,6 +24,7 @@ const GROUND: Field[] = [
   { k: "due", label: "Due", kind: "text" },
   { k: "covers", label: "Covers", kind: "list", hint: "One topic per line" },
   { k: "oralCheck", label: "Oral check questions", kind: "list", hint: "One question per line. Students study these as flashcards." },
+  { k: "oralAnswers", label: "Oral check answers", kind: "list", hint: "One short answer per line, in the same order as the questions. Students see it on the back of the flashcard." },
   { k: "sources", label: "Sources", kind: "list", hint: "One per line. Students see these as reading." },
 ];
 

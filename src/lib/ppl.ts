@@ -41,6 +41,7 @@ export interface PlanDetail {
   covers?: string[];
   sources?: string[];
   oralCheck?: string[];
+  oralAnswers?: string[]; // your short answers to the oral check, same order
   detail?: string;
 }
 
@@ -116,7 +117,7 @@ export function syllabusGround(goal: string): any[] {
 export const MODULE_RE = /\b((?:IIG|IG|CG|FG|G)\d+)\b/;
 
 /* ---- your edits to the syllabus text (Syllabus → open a lesson → Edit), synced like everything else ---- */
-export type PlanEdit = Partial<Pick<PlanDetail, "name" | "objective" | "doneWhen" | "briefing" | "hood" | "homework" | "steps" | "inFlight" | "profile" | "note" | "cfiNote" | "due" | "covers" | "sources" | "oralCheck" | "detail">>;
+export type PlanEdit = Partial<Pick<PlanDetail, "name" | "objective" | "doneWhen" | "briefing" | "hood" | "homework" | "steps" | "inFlight" | "profile" | "note" | "cfiNote" | "due" | "covers" | "sources" | "oralCheck" | "oralAnswers" | "detail">>;
 interface EditsRec extends BaseRec { edits: Record<string, PlanEdit> }
 const EDITS_ID = "ppl-syllabus";
 /** Wording edits: the school pack's (from its owner), then your own on top. */

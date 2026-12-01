@@ -1072,3 +1072,51 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .cvid-art { flex-direction: column; gap: 2px; color: var(--accent); background: var(--accent-soft) !important; }
 .cvid-art svg { width: 26px; height: 26px; }
 .cvid-art small { font-size: 9.5px; color: var(--muted); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Student: Learn, Today, Chair fly, Me */
+.learnhead, .todaycard, .readiness { gap: 8px; }
+.upnext { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--ink); }
+.un-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.un-body b { font-size: 17px; }
+.lthumb { flex: none; width: 88px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--fill); display: grid; place-items: center; }
+.lthumb.big { width: 120px; }
+.lthumb.art { flex-direction: column; font-size: 18px; color: var(--accent); background: var(--accent-soft); }
+.lthumb.art small { font-size: 9px; color: var(--muted); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learnsec.done > summary .ft { color: var(--good); }
+.learnsec .fb { display: flex; flex-direction: column; gap: 10px; }
+.ltopic { display: flex; flex-direction: column; gap: 6px; }
+.ltopic-n { font-size: 13px; font-weight: 700; color: var(--muted); }
+.litem { display: flex; align-items: center; gap: 10px; }
+.litem-a { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); }
+.litem-t { display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; min-width: 0; }
+.litem-t small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.litem.done .tick { background: var(--good); border-color: var(--good); color: #fff; }
+.litem.done .litem-t { color: var(--muted); }
+.practice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 12px; background: var(--accent-soft); text-decoration: none; color: var(--ink); }
+.practice span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.practice small { color: var(--muted); font-size: 12px; }
+.streak { font-weight: 700; font-size: 14px; }
+.streakline { font-weight: 700; font-size: 16px; }
+.todayrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: .5px solid var(--line); text-decoration: none; color: var(--ink); }
+.todayrow > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.todayrow small { color: var(--muted); font-size: 12px; }
+.tr-ic { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 16px; }
+.learnlink { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--fill); text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+.asknotsure { align-self: center; }
+.flowlist { gap: 0; }
+.flowrow { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: .5px solid var(--line); text-decoration: none; color: var(--ink); }
+.flowrow span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.flowrow small { color: var(--muted); font-size: 12px; }
+.flowrow .chev { color: var(--chev); font-size: 22px; }
+.flowstep { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: left; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.fs-n { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.fs-t { font: 700 26px/1.3 var(--f-display); }
+.fs-hint { font-size: 13px; color: var(--muted); }
+.ring.big { width: 84px; height: 84px; }
+.ring.big circle { stroke-width: 8; }
+.ring.big i { font-size: 18px; }
+.rd-top { display: flex; align-items: center; gap: 14px; }
+.rd-top > span:last-child { display: flex; flex-direction: column; gap: 4px; }
+.rd-top small { color: var(--muted); font-size: 13px; }
+.rd-part { display: flex; flex-direction: column; gap: 4px; }
+.card.upnext { flex-direction: row; }

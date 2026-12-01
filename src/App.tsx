@@ -13,6 +13,8 @@ const StudentNext = lazy(() => import("./pages/student/Next"));
 const StudentReview = lazy(() => import("./pages/student/Review"));
 const StudentStudy = lazy(() => import("./pages/student/Study"));
 const StudentProgress = lazy(() => import("./pages/student/Progress"));
+const StudentLearn = lazy(() => import("./pages/student/Learn"));
+const StudentChairFly = lazy(() => import("./pages/student/ChairFly"));
 const StudentPreview = lazy(() => import("./pages/student/Preview"));
 const More = lazy(() => import("./pages/More"));
 const ImportLogbook = lazy(() => import("./pages/ImportLogbook"));
@@ -36,10 +38,10 @@ const SIDE_EXTRA = [
 ];
 // What a student who signs in (and has no roster of their own) sees.
 const STUDENT_NAV = [
-  { to: "/me", label: "Next", icon: Icon.next },
-  { to: "/me/review", label: "Review", icon: Icon.chat },
-  { to: "/me/study", label: "Study", icon: Icon.cards },
-  { to: "/me/progress", label: "Progress", icon: Icon.chart },
+  { to: "/me", label: "Today", icon: Icon.next },
+  { to: "/me/learn", label: "Learn", icon: Icon.cards },
+  { to: "/me/review", label: "Debriefs", icon: Icon.chat },
+  { to: "/me/progress", label: "Me", icon: Icon.chart },
 ];
 const STUDENT_MORE = [
   { to: "/resources", label: "Resources", icon: Icon.resources },
@@ -100,6 +102,9 @@ export default function App() {
           <Route path="/me/study" element={<StudentStudy />} />
           <Route path="/me/study/:deck" element={<StudentStudy />} />
           <Route path="/me/progress" element={<StudentProgress />} />
+          <Route path="/me/learn" element={<StudentLearn />} />
+          <Route path="/me/chairfly" element={<StudentChairFly />} />
+          <Route path="/me/chairfly/:deck" element={<StudentChairFly />} />
           <Route path="/preview/:id" element={<StudentPreview />} />
           <Route path="/preview/:id/:tab" element={<StudentPreview />} />
           <Route path="/preview/:id/:tab/:deck" element={<StudentPreview />} />

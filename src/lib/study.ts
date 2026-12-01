@@ -11,7 +11,7 @@ import { exText } from "./examiners";
 export interface Flash { id: string; q: string; a?: string; ref?: string }
 export interface Deck { id: string; title: string; short?: string; group: "syllabus" | "oral"; code?: string; cards: Flash[] }
 
-/** One deck per ground module of the Private Pilot syllabus. Answers aren't written out: the student answers out loud and checks the sources. */
+/** One deck per ground module of the syllabus. Answers come from the instructor's oral check answers when written; otherwise the student checks the sources and the course videos. */
 export function syllabusDecks(goal: string, edits?: StudentCard["oralEdits"]): Deck[] {
   return syllabusGround(goal).map((orig) => ({ ...orig, ...(edits?.[orig.id] ?? {}) })).map((g) => ({
     id: "syl-" + g.id,
@@ -19,8 +19,9 @@ export function syllabusDecks(goal: string, edits?: StudentCard["oralEdits"]): D
     code: g.id === "SOLO-REGS" ? "Regs" : (g.id as string),
     group: "syllabus" as const,
     cards: ((g.oralCheck ?? []) as string[])
-      .filter((q) => !/is the oral check for this module/i.test(q))
-      .map((q) => ({ id: `syl:${g.id}:${simpleId(q)}`, q, ref: ((g.sources ?? []) as string[]).join(" · ") })),
+      .map((q, i) => ({ q, a: ((g.oralAnswers ?? []) as string[])[i]?.trim() || undefined }))
+      .filter(({ q }) => !/is the oral check for this module/i.test(q))
+      .map(({ q, a }) => ({ id: `syl:${g.id}:${simpleId(q)}`, q, a, ref: ((g.sources ?? []) as string[]).join(" · ") })),
   })).filter((d) => d.cards.length);
 }
 /** One deck per topic of the checkride oral bank. */

@@ -10,6 +10,12 @@ import { nextLessonModules, syllabusDecks } from "../../lib/study";
 import { MODULE_RE } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
 import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
+import { markWatched, streak } from "../../lib/activity";
+import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
+import { todayStr } from "../../lib/store";
+import { flowsFor } from "../../data/flows";
+import { todayCards, useDecks } from "./Study";
+import { useMemo } from "react";
 
 type Prep = { key: string; title: string; sub?: string; kind: "Read" | "Study" | "Watch" | "Do" | "Quiz"; href?: string; to?: string };
 
@@ -75,6 +81,8 @@ function NextBody({ c }: { c: StudentCard }) {
         <div className="card small">{instructorName(c)} hasn't set your next lesson yet.</div>
       )}
 
+      <TodayCard c={c} />
+
       {items.length > 0 && (
         <section className="card prepcard">
           <h3>Get ready</h3>
@@ -114,14 +122,76 @@ function NextBody({ c }: { c: StudentCard }) {
         </div>
       )}
 
+      <ChairFlyCard c={c} />
+
       {workOn.length > 0 && (
         <section className="card">
-          <div className="row"><h3>From last time</h3><span className="spacer" /><Link to={me + "/review"} className="small">Review</Link></div>
+          <div className="row"><h3>From last time</h3><span className="spacer" /><Link to={me + "/review"} className="small">Debriefs</Link></div>
           <div className="softchips">{workOn.map((w) => <span key={w}>{w}</span>)}</div>
         </section>
       )}
 
       {asking && b && <AskSheet card={c} ctx={`Next lesson: ${b.title}`} onClose={() => setAsking(false)} />}
     </>
+  );
+}
+
+/** The 10-minute session: one video from the course and a short set of flashcards, plus the streak. */
+function TodayCard({ c }: { c: StudentCard }) {
+  const me = useStudentBase();
+  const { act, update } = useActivity(c);
+  const { all, next } = useDecks(c);
+  const items = useCourseItems(c);
+  const course = useMemo(() => courseFor(c, items), [c, items]);
+  const cards = todayCards(all, next, act);
+  const vid = nextUnwatched(course, act.watched);
+  const done = !!act.daily?.[todayStr()];
+  const n = streak(act);
+  if (!cards.length && !vid) return null;
+  return (
+    <section className="card todaycard">
+      <div className="row">
+        <h3>Today's 10 minutes</h3>
+        <span className="spacer" />
+        {n > 0 && <span className="streak" title="Days in a row">🔥 {n}</span>}
+      </div>
+      {done ? (
+        <div className="small">Done for today ✓ Come back tomorrow to keep your streak going.</div>
+      ) : (
+        <>
+          {vid && (
+            <a className="todayrow" href={vid.item.url} target="_blank" rel="noreferrer" onClick={() => update(markWatched(vid.item.url))}>
+              <span className="tr-ic" aria-hidden="true">{isYoutube(vid.item.url) ? "▶" : "📄"}</span>
+              <span><b>{vid.topic.name}</b><small>{vid.section.name} · {isYoutube(vid.item.url) ? "watch" : "read"}</small></span>
+            </a>
+          )}
+          {cards.length > 0 && (
+            <Link className="todayrow" to={me + "/study/today"}>
+              <span className="tr-ic" aria-hidden="true">🂠</span>
+              <span><b>{cards.length} flashcards</b><small>Due today and for your next lesson</small></span>
+            </Link>
+          )}
+          {cards.length > 0 && <Link className="btn primary" to={me + "/study/today"}>Start</Link>}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Flows to chair fly for the next lesson. */
+function ChairFlyCard({ c }: { c: StudentCard }) {
+  const me = useStudentBase();
+  const b = c.briefing;
+  const flows = b ? flowsFor([b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" "), 2) : [];
+  return (
+    <section className="card">
+      <div className="row"><h3>Chair fly</h3><span className="spacer" /><Link className="small" to={me + "/chairfly"}>All flows</Link></div>
+      {flows.length ? flows.map((f) => (
+        <Link key={f.id} className="todayrow" to={me + "/chairfly/" + f.id}>
+          <span className="tr-ic" aria-hidden="true">✈</span>
+          <span><b>{f.name}</b><small>{f.steps.length} steps · say each one out loud</small></span>
+        </Link>
+      )) : <div className="small muted">Step-by-step flows to run through at home before you fly.</div>}
+    </section>
   );
 }

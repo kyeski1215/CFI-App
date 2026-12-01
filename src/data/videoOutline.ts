@@ -128,3 +128,49 @@ export const OUTLINES: Outline[] = [
 
 export const outlineFor = (rating: string) => OUTLINES.find((o) => o.rating === rating);
 export const OUTLINE_RATINGS = OUTLINES.map((o) => o.rating);
+
+/**
+ * Flashcards to practice after each course section: syllabus ground-module decks ("syl-G8") and
+ * checkride oral-bank decks ("bank-ppl-bd"). Decks a student doesn't have are simply skipped.
+ */
+export const PRACTICE: Record<string, string[]> = {
+  "ppl.aerodynamics": ["syl-G8", "bank-ppl-bd"],
+  "ppl.aircraft-systems": ["syl-G7", "bank-ppl-bs"],
+  "ppl.performance-and-limitations": ["syl-G12"],
+  "ppl.weather-theory": ["syl-G11"],
+  "ppl.weather-services": ["syl-G4", "bank-ppl-bw"],
+  "ppl.airspace": ["syl-G3", "syl-G10", "bank-ppl-bn", "bank-ppl-chart"],
+  "ppl.airport-operations": ["syl-G5", "bank-ppl-bo"],
+  "ppl.radio-communications": ["syl-G1"],
+  "ppl.navigation": ["syl-G2", "syl-G13", "syl-G14"],
+  "ppl.regulations": ["syl-SOLO-REGS", "syl-G9", "syl-G16", "bank-ppl-bq"],
+  "ppl.aeromedical-and-decision-making": ["syl-G6", "syl-G15", "bank-ppl-bx"],
+  "ppl.flight-maneuvers": ["bank-ppl-flt"],
+  "ppl.checkride-prep": ["syl-G17"],
+  "ifr.instruments-and-attitude-flying": ["syl-IG1", "syl-IG2", "syl-IG3", "bank-ifr-eq"],
+  "ifr.ifr-regulations": ["syl-IG4", "bank-ifr-pap"],
+  "ifr.the-ifr-system-and-charts": ["syl-IG5", "bank-ifr-enr"],
+  "ifr.departures-and-arrivals": ["bank-ifr-dep"],
+  "ifr.holding": ["syl-IG6", "bank-ifr-hold"],
+  "ifr.approaches": ["syl-IG7", "bank-ifr-app"],
+  "ifr.gps-and-navigation": ["syl-IG8"],
+  "ifr.emergencies": ["syl-IG9", "bank-ifr-lc"],
+  "ifr.weather-for-ifr": ["syl-IG10", "bank-ifr-wx"],
+  "ifr.checkride-prep": ["syl-IG11", "bank-ifr-plan", "bank-ifr-acs", "bank-ifr-flt"],
+  "cpl.commercial-privileges-and-regs": ["syl-CG1", "bank-comm-pap", "bank-comm-leg"],
+  "cpl.complex-and-taa-airplanes": ["syl-CG3", "bank-comm-sys"],
+  "cpl.advanced-aerodynamics": ["syl-CG2", "bank-comm-perf"],
+  "cpl.commercial-maneuvers": ["bank-comm-flt"],
+  "cpl.high-altitude-operations": ["bank-comm-aero"],
+  "cpl.checkride-prep": ["syl-CG4", "syl-CG5", "bank-comm-air", "bank-comm-plan"],
+  "me.multi-engine-aerodynamics": ["bank-me-aero", "bank-me-lim"],
+  "me.systems": ["bank-me-sys", "bank-me-elec", "bank-me-ice"],
+  "me.procedures": ["bank-me-emer", "bank-me-norm", "bank-me-reg", "bank-me-flt"],
+  "cfi.fundamentals-of-instructing": ["syl-FG1", "syl-FG2", "syl-FG3", "syl-FG4", "syl-FG5", "bank-cfi-foi"],
+  "cfi.endorsements-and-regulations": ["syl-FG6", "bank-cfi-end", "bank-cfi-rec"],
+  "cfi.teaching-from-the-right-seat": ["syl-FG7", "syl-FG8"],
+  "cfi.checkride-prep": ["bank-cfi-risk", "bank-cfi-rwy", "bank-cfi-clg", "bank-cfi-eop"],
+  "cfii.teaching-instrument-flying": ["syl-IIG1", "syl-IIG3", "bank-cfii-aif", "bank-cfii-proc", "bank-cfii-foi"],
+  "cfii.instrument-instructor-duties": ["syl-IIG2", "bank-cfii-elig"],
+  "cfii.checkride-prep": ["bank-cfii-emer", "bank-cfii-flt"],
+};
