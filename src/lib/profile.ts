@@ -16,6 +16,8 @@ export interface Profile extends BaseRec {
   packShareNames?: boolean;
   /** Your sections and topics added to the video course, by rating. */
   courseEdits?: Record<string, CourseEdits>;
+  /** Your "getting started" list for new students (Settings). Empty = the app's default. */
+  starterText?: string;
 }
 const ID = "me";
 export const useProfile = () => useRecord<Profile>("profile", ID);

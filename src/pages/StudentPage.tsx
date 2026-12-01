@@ -47,6 +47,7 @@ import { pplDetail, pplEdits, syllabusInfo, type PlanDetail } from "../lib/ppl";
 import { type BaseRec, create, daysBetween, fmtDate, get, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
 import type { Checkride, LogEntry, Ride, Student } from "../lib/types";
 import { examinerCode, examinerName } from "../lib/examiners";
+import StarterSheet from "../components/StarterSheet";
 
 const TABS = ["Overview", "Log", "Syllabus", "ACS", "Mocks"] as const;
 type Tab = (typeof TABS)[number];
@@ -218,6 +219,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState<"brief" | "syllabus" | "hours" | null>(null);
   const [recording, setRecording] = useState(false);
+  const [starter, setStarter] = useState(false);
   const rides = useCollection<Ride>("rides");
   const copy = useCopy();
   if (editing) return <ProfileEditor s={s} update={update} onDelete={onDelete} onDone={() => setEditing(false)} />;
@@ -249,6 +251,14 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
           <b>Unsaved lesson draft</b>
           <span className="small">{[fmtDate(s.logDraft.date), s.logDraft.lesson, s.logDraft.notes?.slice(0, 60)].filter(Boolean).join(" · ") || "Started"} · Tap to finish</span>
         </button>
+      )}
+
+      {/* Brand-new student: what to get before the first lesson. */}
+      {!(s.log ?? []).length && (
+        <section className="card startercard">
+          <div className="row"><h3>New student?</h3><span className="spacer" /><button className="btn primary sm" onClick={() => setStarter(true)}>Send the getting started list</button></div>
+          <div className="small muted">Medical, IACRA, headset, iPad and ForeFlight, logbook… as a text you can copy or send.</div>
+        </section>
       )}
 
       {/* 1. Up next */}
@@ -348,6 +358,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
           )}
           <div className="row">
             <button className="btn sm" onClick={() => setEditing(true)}>Edit profile</button>
+            <button className="btn sm" onClick={() => setStarter(true)}>Getting started list</button>
             {!hasCheckrides && <button className="btn ghost sm" onClick={() => setRecording(true)}>Record a checkride</button>}
           </div>
         </div>
@@ -383,6 +394,7 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
         </Modal>
       )}
       {recording && <CheckrideModal students={[s]} initial={s} onClose={() => setRecording(false)} />}
+      {starter && <StarterSheet s={s} onClose={() => setStarter(false)} />}
     </div>
   );
 }

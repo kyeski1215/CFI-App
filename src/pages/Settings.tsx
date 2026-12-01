@@ -7,6 +7,7 @@ import BlitzAccess from "../components/BlitzAccess";
 import SegDefaults from "../components/SegDefaults";
 import ExaminerKey from "../components/ExaminerKey";
 import PackCard from "../components/PackCard";
+import { DEFAULT_STARTER } from "../lib/starter";
 import { ACCENTS, setAccent, setTheme, useAccent, useTheme, type ThemeMode } from "../lib/theme";
 import { checkForUpdate, forceRefresh } from "../lib/updates";
 import { logoFromFile, saveProfile, useProfile } from "../lib/profile";
@@ -60,6 +61,8 @@ export default function Settings() {
       <PackCard />
 
       <SegDefaults />
+
+      <StarterEditor />
 
       <ExaminerKey />
 
@@ -304,3 +307,23 @@ function SafetyCopies() {
   );
 }
 
+
+/** Settings → Getting started list: what new students are told to get. */
+function StarterEditor() {
+  const profile = useProfile();
+  const [v, setV] = useState<string | null>(null);
+  const text = v ?? (profile?.starterText?.trim() || DEFAULT_STARTER);
+  const changed = text.trim() !== (profile?.starterText?.trim() || DEFAULT_STARTER).trim();
+  return (
+    <section className="card">
+      <h3>Getting started list</h3>
+      <div className="small muted">What you send brand-new students (from their page). {"{first}"} becomes their first name, {"{instructor}"} your name, {"{school}"} " at" your school.</div>
+      <textarea className="startertext" value={text} onChange={(e) => setV(e.target.value)} aria-label="Getting started list" />
+      <div className="row">
+        <button className="btn ghost sm" onClick={() => { saveProfile({ starterText: undefined }); setV(null); }}>Use the default</button>
+        <span className="spacer" />
+        <button className="btn primary sm" disabled={!changed} onClick={() => { saveProfile({ starterText: text }); setV(null); }}>Save</button>
+      </div>
+    </section>
+  );
+}
