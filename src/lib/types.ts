@@ -101,6 +101,8 @@ export interface Ride extends BaseRec {
   result?: string;
   overall?: string;
   text?: string; // the debrief text for the student
+  /** Flight mock: per ACS task, each tolerance marked in or out, plus a note. */
+  flight?: Record<string, { marks?: Record<number, "in" | "out">; note?: string }>;
   series?: string; // id of Part 1 when a mock oral is split over several sessions
   part?: number; // 1, 2, 3… within the series
 }

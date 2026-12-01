@@ -8,6 +8,7 @@ import { BANKS, BANK_IDS, KINDS, bankForGoal, questionCount } from "../lib/banks
 import { create, fmtDate, put, remove, todayStr, useCollection } from "../lib/store";
 import type { Ride, Student } from "../lib/types";
 import { examinerCode, examinerName } from "../lib/examiners";
+import { flightSummary } from "../components/FlightMock";
 
 // Mock and real checkrides share one page shell (title, action button, tabs, stats strip, filter row,
 // list) so switching tabs only swaps the content, not the layout.
@@ -139,8 +140,8 @@ function MockList({ creating, setCreating }: { creating: boolean; setCreating: (
                 <div className="sub">{BANKS[r.bank]?.short ?? r.bank} · {r.kind}{r.series ? ` · Part ${r.part ?? 1}` : ""} · {fmtDate(r.date)}{r.examiner ? ` · ${examinerName(examinerCode(r.examiner))} style` : ""}</div>
               </div>
               <div className="row">
-                <span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span>
-                <span className="kv">of {total}</span>
+                {r.kind !== "Flight" && <><span className="gp S">{c.S}</span><span className="gp W">{c.W}</span><span className="gp U">{c.U}</span><span className="kv">of {total}</span></>}
+                {r.kind !== "Oral" && (() => { const f = flightSummary(r); return f.flown ? <><span className="kv">{r.kind === "Flight" ? "" : "· "}✈</span><span className="gp S">{f.in}</span><span className="gp U">{f.out}</span><span className="kv">of {f.tasks.length}</span></> : r.kind === "Flight" ? <span className="kv">✈ {f.tasks.length} tasks</span> : null; })()}
               </div>
               <div>{r.result && <span className="pill p-acc">{r.result}</span>}</div>
             </Link>

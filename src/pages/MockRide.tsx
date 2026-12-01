@@ -6,6 +6,8 @@ import { BANKS, GRADE_LABEL, KINDS, RESULTS, useFullBank, type Question } from "
 import { fmtDate, put, remove, todayStr, useCollection, useRecord } from "../lib/store";
 import { continueSeries, partOf, priorGrades, seriesGrades, seriesParts, type PriorGrade } from "../lib/mockSeries";
 import { mockText, type SeriesInfo } from "../lib/mockText";
+import FlightMock, { flightSummary } from "../components/FlightMock";
+import { taskStatus } from "../data/acsFlight";
 import { firstName, smsHref, type TextMode } from "../lib/studentText";
 import type { Grade, Ride, Student } from "../lib/types";
 import { examinerCode, examinerName, exText } from "../lib/examiners";
@@ -22,6 +24,7 @@ export default function MockRide() {
   const from = (useLocation().state as { from?: string } | null)?.from; // opened from a student's page
   useProfile(); // re-render when your private examiner key changes
   const [showDone, setShowDone] = useState(false);
+  const [view, setView] = useState<"oral" | "flight">("oral");
   const copy = useCopy();
   const [focus, setFocus] = useState<string>("");
   const [showKeys, setShowKeys] = useState(false);
@@ -43,6 +46,12 @@ export default function MockRide() {
     return <div className="page"><div className="empty">Loading {meta.name} questions…</div></div>;
   }
   const examinerFocus = focus || examinerCode(r.examiner);
+  // Oral, Flight, or both (with a switch).
+  const hasOral = r.kind !== "Flight";
+  const hasFlight = r.kind !== "Oral";
+  const showOral = hasOral && (!hasFlight || view === "oral");
+  const showFlight = hasFlight && (!hasOral || view === "flight");
+  const fsum = flightSummary(r);
   // A later part of a series: what earlier parts already covered.
   const parts = seriesParts(rides, r);
   const part = partOf(r);
@@ -86,6 +95,16 @@ export default function MockRide() {
       if (sn) out += `  Note: ${sn}\n`;
       for (const q of items) {
         out += `  [${r.grades[q[0]] ?? "–"}] ${exText(q[1])}${r.qnotes[q[0]] ? " — " + r.qnotes[q[0]] : ""}\n      Review: ${exText(q[3])}\n`;
+      }
+    }
+    if (hasFlight && fsum.flown) {
+      out += `\nFlight: ${fsum.in} of ${fsum.flown} tasks in tolerance\n`;
+      for (const ft of fsum.tasks) {
+        const res = r.flight?.[ft.id];
+        const st = taskStatus(ft, res);
+        if (st === "open") continue;
+        const outs = ft.tol.filter((_, i) => res?.marks?.[i] === "out");
+        out += `  [${st === "in" ? "IN" : st === "out" ? "OUT" : "–"}] ${ft.name}${outs.length ? " — out: " + outs.join("; ") : ""}${res?.note ? " — " + res.note : ""}\n`;
       }
     }
     if (r.overall) out += `\nOverall: ${r.overall}\n`;
@@ -139,6 +158,16 @@ export default function MockRide() {
         </div>
       </details>
 
+      {hasFlight && hasOral && (
+        <div className="chips kindtabs" role="tablist" aria-label="Oral or flight">
+          {(["oral", "flight"] as const).map((v) => (
+            <button key={v} role="tab" className="chip" aria-pressed={view === v} aria-selected={view === v} onClick={() => setView(v)}>
+              {v === "oral" ? `Oral · ${graded}/${total}` : `Flight · ${fsum.flown}/${fsum.tasks.length}`}
+            </button>
+          ))}
+        </div>
+      )}
+      {showOral && (<>
       {(isLater || nextPart) && (() => {
         const covered = Object.keys(combined).length;
         const sat = Object.values(combined).filter((g) => g === "S").length;
@@ -227,6 +256,8 @@ export default function MockRide() {
           </details>
         );
       })}
+      </>)}
+      {showFlight && <FlightMock r={r} update={update} />}
 
       <section className="card">
         <h3>Overall</h3>
@@ -317,7 +348,7 @@ function MockTextCard({ r, bank, student, update, series }: { r: Ride; bank: Non
   const [answers, setAnswers] = useState(() => read("cfi.v1.mockanswers", "0") === "1");
   const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
   const name = firstName(student?.name ?? r.student ?? "");
-  const graded = Object.keys(r.grades).length > 0 || !!r.overall?.trim() || !!r.result;
+  const graded = Object.keys(r.grades).length > 0 || Object.keys(r.flight ?? {}).length > 0 || !!r.overall?.trim() || !!r.result;
   const make = () => update({ text: mockText(r, bank, student, { mode, answers, series }) });
   return (
     <section className="card txtbox">

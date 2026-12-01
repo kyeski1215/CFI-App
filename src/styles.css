@@ -1138,3 +1138,18 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .vgrip svg { width: 18px; height: 18px; }
 .addbtn-c { align-self: flex-start; margin-top: 6px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
 .addsec { align-self: flex-start; border-style: dashed !important; }
+
+/* Flight mock */
+.ftasks { display: flex; flex-direction: column; gap: 12px; }
+.ftask { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ftask.in { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.ftask.out { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.ftask-n { font-size: 15px; }
+.ftol { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-top: .5px solid var(--line); }
+.ftol-t { flex: 1; font-size: 14px; }
+.ftol.out .ftol-t { color: var(--bad); font-weight: 600; }
+.ftol-b { display: flex; gap: 4px; flex: none; }
+.ftol-b button { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.ftol-b .tin[aria-pressed=true] { background: var(--good); border-color: var(--good); color: #fff; }
+.ftol-b .tout[aria-pressed=true] { background: var(--bad); border-color: var(--bad); color: #fff; }
+.ftask-note { min-height: 40px !important; font-size: 14px !important; }

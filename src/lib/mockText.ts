@@ -3,6 +3,7 @@ import type { Bank } from "./banks";
 import { firstName, noteSentences, type TextMode } from "./studentText";
 import { fmtDate, todayStr } from "./store";
 import type { Ride, Student } from "./types";
+import { flightTasksFor, taskStatus } from "../data/acsFlight";
 import { examinerCode, examinerName, exText } from "./examiners";
 
 const RESULT_LINE: Record<string, string> = {
@@ -67,6 +68,25 @@ export function mockText(r: Ride, bank: Bank, s: Student | undefined, opts: { mo
     const secNotes = bank.sections.map((sec) => ({ t: sec.short ?? sec.t, n: (r.sections[sec.id]?.note ?? "").trim() })).filter((x) => x.n);
     if (secNotes.length) parts.push(secNotes.map((x) => `${x.t}: ${noteSentences(x.n).join(" ")}`).join("\n"));
   }
+  // Flight: which maneuvers were in ACS tolerance, and what was out on the others.
+  const tasks = flightTasksFor(r.bank).map((t) => ({ t, res: r.flight?.[t.id], st: taskStatus(t, r.flight?.[t.id]) })).filter((x) => x.st !== "open");
+  if (tasks.length) {
+    const outs = tasks.filter((x) => x.st === "out");
+    const ins = tasks.filter((x) => x.st === "in");
+    const lines = [`Flight: ${ins.length} of ${tasks.length} maneuvers within ACS tolerances.`];
+    if (opts.mode === "short") {
+      if (outs.length) lines.push(`Out of tolerance: ${list(outs.map((x) => x.t.name.toLowerCase()))}.`);
+    } else {
+      for (const x of outs) {
+        const what = x.t.tol.filter((_, i) => x.res?.marks?.[i] === "out");
+        lines.push(`- ${x.t.name}: ${what.join("; ")}${x.res?.note?.trim() ? `. ${noteSentences(x.res.note).join(" ")}` : ""}`);
+      }
+      const goodNotes = ins.filter((x) => x.res?.note?.trim()).map((x) => `✅ ${x.t.name}: ${noteSentences(x.res!.note!).join(" ")}`);
+      lines.push(...goodNotes);
+    }
+    parts.push(lines.join("\n"));
+  }
+
   if (r.overall?.trim()) parts.push(noteSentences(r.overall).join(" "));
   parts.push(r.result === "Ready for checkride" ? "Proud of you. Questions any time." : "Text me with any questions as you study.");
   return parts.join("\n\n");
