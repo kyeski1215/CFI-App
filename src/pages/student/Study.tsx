@@ -10,7 +10,7 @@ import { courseFor, learnLinks, useCourseItems, type Course } from "../../lib/co
 import { bankDecks, deckStats, isDue, isMastered, nextLessonModules, recordReview, sessionOrder, syllabusDecks, type Deck, type Flash } from "../../lib/study";
 import { AskSheet, StudentGate, instructorName } from "./shared";
 import { useStudentBase } from "../../lib/preview";
-import { outlineFor } from "../../data/videoOutline";
+import { outlineWith } from "../../data/videoOutline";
 import { goalToRating } from "../../lib/library";
 import { todayStr } from "../../lib/store";
 
@@ -116,7 +116,7 @@ function Session({ c, deckId }: { c: StudentCard; deckId: string }) {
     if (isToday) return { id: "today", title: "Today's 10 minutes", group: "oral", cards: todayCards(all, next, act) };
     if (deckId.startsWith("sec-")) {
       const key = deckId.slice(4);
-      const sec = outlineFor(goalToRating(c.goal))?.sections.find((s) => s.key === key);
+      const sec = outlineWith(goalToRating(c.goal), c.courseEdits)?.sections.find((s) => s.key === key);
       const sd = sec ? sectionDeck(all, key, course?.sections.find((s) => s.key === key)?.practice ?? [], sec.name) : undefined;
       return sd?.cards.length ? sd : undefined;
     }

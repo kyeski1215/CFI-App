@@ -50,6 +50,6 @@ export function libraryFor(s: Student, items: Resource[]) {
   return items
     .filter(isLibraryItem)
     .filter((r) => ratingsOf(r).some((x) => x === mine || x === "General"))
-    .map(({ title, url, ratings, topic, note, pinned, slot }) => ({ title, url, ratings: ratings ?? ["General"], topic, note, pinned, slot }));
+    .map(({ title, url, ratings, topic, note, pinned, slot, order }) => ({ title, url, ratings: ratings ?? ["General"], topic, note, pinned, slot, order }));
 }
 export type LibraryItem = ReturnType<typeof libraryFor>[number];

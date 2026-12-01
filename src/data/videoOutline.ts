@@ -174,3 +174,22 @@ export const PRACTICE: Record<string, string[]> = {
   "cfii.instrument-instructor-duties": ["syl-IIG2", "bank-cfii-elig"],
   "cfii.checkride-prep": ["bank-cfii-emer", "bank-cfii-flt"],
 };
+
+/** Your own additions to a rating's course: new sections, and new topics in any section. */
+export interface CourseEdits {
+  sections?: { key: string; name: string }[];
+  topics?: Record<string, { key: string; name: string }[]>; // section key → added topics
+}
+/** The built-in outline with additions merged in: added topics go at the end of their section, added sections at the end. */
+export function outlineWith(rating: string, ...edits: (CourseEdits | undefined)[]): Outline | undefined {
+  const base = outlineFor(rating);
+  if (!base) return undefined;
+  const secs: OutlineSection[] = base.sections.map((s) => ({ ...s, topics: [...s.topics] }));
+  for (const e of edits) for (const s of e?.sections ?? []) if (!secs.some((x) => x.key === s.key)) secs.push({ key: s.key, name: s.name, topics: [] });
+  for (const e of edits)
+    for (const [sk, ts] of Object.entries(e?.topics ?? {})) {
+      const sec = secs.find((x) => x.key === sk);
+      if (sec) for (const t of ts) if (!sec.topics.some((x) => x.key === t.key)) sec.topics.push(t);
+    }
+  return { rating, sections: secs };
+}

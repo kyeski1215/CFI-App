@@ -14,6 +14,7 @@ export interface SchoolPack {
   airports?: string[];
   examinerNames?: Record<string, string>; // shared with members only if the owner turns it on
   edits?: Record<string, unknown>; // the owner's syllabus wording edits
+  courseEdits?: Record<string, import("../data/videoOutline").CourseEdits>; // the owner's added course sections/topics
 }
 
 const KEY = "cfi.v1.pack";

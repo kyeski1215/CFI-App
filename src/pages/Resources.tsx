@@ -6,7 +6,10 @@ import { RATINGS, fetchYoutubeTitle, goalToRating, hostOf, isLibraryItem, rating
 import { create, put, remove, useCollection } from "../lib/store";
 import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
-import { OUTLINE_RATINGS, outlineFor, type OutlineTopic } from "../data/videoOutline";
+import { OUTLINE_RATINGS, outlineWith, type CourseEdits, type OutlineTopic } from "../data/videoOutline";
+import { addSection, addTopic, isMine, myOutline, removeCustom, renameCustom } from "../lib/courseEdits";
+import { useProfile } from "../lib/profile";
+import { useDragOrder } from "../lib/useDragOrder";
 import { Bar } from "../components/ui";
 
 type Item = LibraryItem & { id?: string; rec?: Resource; shared?: boolean };
@@ -49,7 +52,7 @@ function LibraryPage({ tabs, course }: { tabs: ReactNode; course: boolean }) {
   const lib = useSharedLibrary();
   const toItem = (r: Resource, shared: boolean): Item => ({
     id: shared ? undefined : r.id, rec: shared ? undefined : r, shared,
-    title: r.title, url: r.url, ratings: ratingsOf(r), topic: r.topic, note: r.note, pinned: !shared && r.pinned, slot: r.slot,
+    title: r.title, url: r.url, ratings: ratingsOf(r), topic: r.topic, note: r.note, pinned: !shared && r.pinned, slot: r.slot, order: r.order,
   });
   const dedupe = (list: Item[]) => {
     const seen = new Set<string>();
@@ -61,7 +64,7 @@ function LibraryPage({ tabs, course }: { tabs: ReactNode; course: boolean }) {
     const mine = new Set(["General", ...cards.map((c) => goalToRating(c.goal))]);
     const shared = lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).some((x) => mine.has(x))).map((r) => toItem(r, true));
     const items = dedupe([...cards.flatMap((c) => c.resources ?? []).map((r) => ({ ...r, shared: false })), ...shared]);
-    if (course) return <Course items={items} tabs={tabs} ratings={[...new Set(cards.map((c) => goalToRating(c.goal)))]} />;
+    if (course) return <Course items={items} tabs={tabs} ratings={[...new Set(cards.map((c) => goalToRating(c.goal)))]} edits={cards[0]?.courseEdits} />;
     return <Library items={items} title="Resources" tabs={tabs} />;
   }
   const own = recs.filter(isLibraryItem).map((r) => toItem(r, false));
@@ -251,17 +254,21 @@ function EditItem({ item, defaultRating, topics, onClose }: { item: Item | null;
  * The video course: an outline of every topic for a rating, each with a slot for a video.
  * You fill the slots; students see the filled topics in order and can learn the whole rating from them.
  */
-function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: ReactNode; editable?: boolean; ratings?: string[] }) {
+function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs: ReactNode; editable?: boolean; ratings?: string[]; edits?: CourseEdits }) {
+  useProfile(); // re-render when you add or rename sections and topics
   const choices = ratings?.length ? OUTLINE_RATINGS.filter((r) => ratings.includes(r)) : OUTLINE_RATINGS;
   const [rating, setRating] = useState<string>(() => {
     try { const r = localStorage.getItem("cfi.v1.courserating"); if (r && choices.includes(r)) return r; } catch { /* private mode */ }
     return choices[0] ?? "Private";
   });
   const [adding, setAdding] = useState<{ topic: OutlineTopic; section: string; item?: Item } | null>(null);
+  const [naming, setNaming] = useState<{ kind: "section" | "topic"; sectionKey?: string; key?: string; name?: string } | null>(null);
+  const outlineOf = (r: string) => (editable ? myOutline(r) : outlineWith(r, edits));
   const pick = (r: string) => { setRating(r); try { localStorage.setItem("cfi.v1.courserating", r); } catch { /* private mode */ } };
-  const outline = outlineFor(rating);
+  const outline = outlineOf(rating);
   const bySlot = new Map<string, Item[]>();
   for (const i of items) if (i.slot) bySlot.set(i.slot, [...(bySlot.get(i.slot) ?? []), i]);
+  for (const [k, v] of bySlot) bySlot.set(k, [...v].sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9)));
   if (!outline) return <div className="page"><header className="page-head"><h1>Resources</h1></header>{tabs}<div className="empty">No course outline for this rating yet.</div></div>;
   const all = outline.sections.flatMap((s) => s.topics);
   const filled = all.filter((t) => bySlot.has(t.key)).length;
@@ -273,7 +280,7 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
       {choices.length > 1 && (
         <div className="ratingpick" role="tablist" aria-label="Rating">
           {choices.map((r) => {
-            const o = outlineFor(r)!;
+            const o = outlineOf(r)!;
             const n = o.sections.flatMap((s) => s.topics).filter((t) => bySlot.has(t.key)).length;
             return <button key={r} role="tab" aria-selected={r === rating} onClick={() => pick(r)}>{r}{n ? <span className="cnt"> {n}</span> : null}</button>;
           })}
@@ -290,11 +297,14 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
         // One more slot per section, after its topics: a video that reviews the whole section.
         const review: OutlineTopic = { key: `${sec.key}._review`, name: `Review: all of ${sec.name}` };
         const reviewVids = bySlot.get(review.key) ?? [];
-        if (!shown.length && !reviewVids.length) return null;
+        if (!shown.length && !reviewVids.length && !(editable && isMine(rating, sec.key))) return null;
         return (
           <details key={sec.key} className="fold coursesec">
             <summary><span className="ft">{sec.name}</span><span className="mono small muted">{reviewVids.length ? "↻ " : ""}{n}/{sec.topics.length}</span></summary>
             <div className="fb">
+              {editable && isMine(rating, sec.key) && (
+                <div className="row small"><span className="muted">Your section</span><span className="spacer" /><button type="button" className="linkbtn small" onClick={() => setNaming({ kind: "section", key: sec.key, name: sec.name })}>Rename or remove</button></div>
+              )}
               {shown.map((t, ti) => {
                 const vids = bySlot.get(t.key) ?? [];
                 return (
@@ -302,15 +312,10 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
                     <div className="ctopic-h">
                       <span className="ctopic-n">{ti + 1}</span>
                       <span className="ctopic-t">{t.name}</span>
+                      {editable && isMine(rating, t.key) && <button type="button" className="linkbtn small muted" aria-label={`Rename or remove ${t.name}`} onClick={() => setNaming({ kind: "topic", key: t.key, name: t.name })}>✎</button>}
                       {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: t, section: sec.name })}>{vids.length ? "+ Another" : "+ Add"}</button>}
                     </div>
-                    {vids.map((v) => (
-                      <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
-                        {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link cvid-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg><small>{hostOf(v.url)}</small></span>}
-                        <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
-                        {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: t, section: sec.name, item: v }); }}>✎</button>}
-                      </a>
-                    ))}
+                    <VidList vids={vids} editable={editable} onEdit={(v) => setAdding({ topic: t, section: sec.name, item: v })} />
                   </div>
                 );
               })}
@@ -321,22 +326,80 @@ function Course({ items, tabs, editable, ratings }: { items: Item[]; tabs: React
                     <span className="ctopic-t"><b>Section review</b><small>One video or article that covers all of {sec.name}, for after the topics</small></span>
                     {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: review, section: sec.name })}>{reviewVids.length ? "+ Another" : "+ Add"}</button>}
                   </div>
-                  {reviewVids.map((v) => (
-                    <a key={v.url} className="cvid" href={v.url} target="_blank" rel="noreferrer">
-                      {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link cvid-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg><small>{hostOf(v.url)}</small></span>}
-                      <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
-                      {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); setAdding({ topic: review, section: sec.name, item: v }); }}>✎</button>}
-                    </a>
-                  ))}
+                  <VidList vids={reviewVids} editable={editable} onEdit={(v) => setAdding({ topic: review, section: sec.name, item: v })} />
                 </div>
               )}
+              {editable && <button type="button" className="addbtn-c" onClick={() => setNaming({ kind: "topic", sectionKey: sec.key })}>+ Add a topic to {sec.name}</button>}
             </div>
           </details>
         );
       })}
+      {editable && <button type="button" className="btn addsec" onClick={() => setNaming({ kind: "section" })}>+ Add a section</button>}
+      {naming && <NameSheet rating={rating} {...naming} onClose={() => setNaming(null)} />}
       <VideoDisclaimer />
       {adding && <SlotVideo topic={adding.topic} section={adding.section} rating={rating} item={adding.item} onClose={() => setAdding(null)} />}
     </div>
+  );
+}
+
+/** The videos/articles on one topic; your own can be dragged by the grip to reorder. */
+function VidList({ vids, editable, onEdit }: { vids: Item[]; editable?: boolean; onEdit: (v: Item) => void }) {
+  const canDrag = !!editable && vids.length > 1 && vids.every((v) => v.rec);
+  const d = useDragOrder(vids.length, (from, to) => {
+    const n = [...vids];
+    const [x] = n.splice(from, 1);
+    n.splice(to, 0, x);
+    n.forEach((v, i) => { if (v.rec && v.rec.order !== i) put("resources", { ...v.rec, order: i }); });
+  });
+  return (
+    <>
+      {vids.map((v, i) => (
+        <div key={v.url} ref={d.ref(i)} style={d.style(i)} className={"cvidrow" + (d.dragging(i) ? " lifted" : "")}>
+          {canDrag && (
+            <button type="button" className="vgrip" aria-label={`Drag to reorder ${v.title}`} {...d.grip(i)}>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+            </button>
+          )}
+          <a className="cvid" href={v.url} target="_blank" rel="noreferrer">
+            {youtubeId(v.url) ? <img src={`https://i.ytimg.com/vi/${youtubeId(v.url)}/mqdefault.jpg`} alt="" loading="lazy" /> : <span className="cvid-link cvid-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg><small>{hostOf(v.url)}</small></span>}
+            <span className="cvid-t">{v.title}{v.note && <small>{v.note}</small>}</span>
+            {editable && v.rec && <button type="button" aria-label="Edit video" className="cvid-edit" onClick={(e) => { e.preventDefault(); onEdit(v); }}>✎</button>}
+          </a>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Add, rename or remove your own section or topic. */
+function NameSheet({ rating, kind, sectionKey, key: itemKey, name, onClose }: { rating: string; kind: "section" | "topic"; sectionKey?: string; key?: string; name?: string; onClose: () => void }) {
+  const [v, setV] = useState(name ?? "");
+  const [confirm, setConfirm] = useState(false);
+  const editing = !!itemKey;
+  return (
+    <Modal title={editing ? `Rename ${kind}` : `Add a ${kind}`} onClose={onClose}>
+      <form className="fields" onSubmit={(e) => {
+        e.preventDefault();
+        if (!v.trim()) return;
+        if (editing) renameCustom(rating, itemKey!, v.trim());
+        else if (kind === "section") addSection(rating, v);
+        else addTopic(rating, sectionKey!, v);
+        onClose();
+      }}>
+        <label className="f full">{kind === "section" ? "Section name" : "Topic name"}
+          <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={kind === "section" ? "e.g. Mountain flying" : "e.g. Fuel injection"} />
+        </label>
+        {!editing && <div className="small muted full">Only you can change it. Your students see it once it has a video or article.</div>}
+        <div className="row full">
+          {editing && (confirm
+            ? <><button type="button" className="btn danger sm" onClick={() => { removeCustom(rating, itemKey!); onClose(); }}>Yes, remove</button><button type="button" className="btn sm" onClick={() => setConfirm(false)}>Keep</button></>
+            : <button type="button" className="btn danger sm" onClick={() => setConfirm(true)}>Remove</button>)}
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary">{editing ? "Save" : "Add"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

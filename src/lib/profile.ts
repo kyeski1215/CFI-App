@@ -1,5 +1,6 @@
 // Your name and school (shown to students instead of your email), kept as a synced record.
 import { get, put, useRecord, type BaseRec } from "./store";
+import type { CourseEdits } from "../data/videoOutline";
 
 export interface Profile extends BaseRec {
   displayName?: string;
@@ -13,6 +14,8 @@ export interface Profile extends BaseRec {
   airports?: string[];
   /** Pack owner: include your examiner names in the pack for its member CFIs. */
   packShareNames?: boolean;
+  /** Your sections and topics added to the video course, by rating. */
+  courseEdits?: Record<string, CourseEdits>;
 }
 const ID = "me";
 export const useProfile = () => useRecord<Profile>("profile", ID);

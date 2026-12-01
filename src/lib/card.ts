@@ -9,9 +9,10 @@ import { mockSummary, skillSummary } from "./skills";
 import { daysBetween, todayStr } from "./store";
 import type { Rating } from "./skills";
 import type { Resource, Ride, Student } from "./types";
-import { libraryFor, type LibraryItem } from "./library";
+import { goalToRating, libraryFor, type LibraryItem } from "./library";
 import { hoursProgress } from "./hours";
 import { segSkill } from "./segSkills";
+import { mergedCourseEdits } from "./courseEdits";
 
 export interface StudentCard {
   v: 1;
@@ -36,6 +37,8 @@ export interface StudentCard {
   replies?: Record<string, { text: string; at: string; inPerson?: boolean }>;
   /** Your edits to ground-module names, sources and oral-check questions, for the student's flashcards. */
   oralEdits?: Record<string, { name?: string; sources?: string[]; oralCheck?: string[]; oralAnswers?: string[] }>;
+  /** Sections and topics you (and your school pack) added to the video course. */
+  courseEdits?: import("../data/videoOutline").CourseEdits;
   /** Your school's name and logo, from Settings. */
   school?: { name?: string; logo?: string };
   /** Set on the student's device from the shared row: who shared it, and the card id. Not published. */
@@ -106,6 +109,7 @@ export function buildCard(s: Student, rides: Ride[], instructor?: string, librar
       })),
     replies: s.qReplies && Object.keys(s.qReplies).length ? s.qReplies : undefined,
     oralEdits: groundEdits(),
+    courseEdits: mergedCourseEdits(goalToRating(s.goal)),
   };
 }
 

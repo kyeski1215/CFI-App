@@ -36,6 +36,7 @@ export default function PackCard() {
     id: PACK_ID,
     edits: ownPplEdits(),
     examinerNames: share ? profile?.examinerNames : undefined,
+    courseEdits: profile?.courseEdits,
     airports: profile?.airports ?? p.airports,
     publishedAt: new Date().toISOString(),
     v: (p.v ?? 0) + 1,

@@ -1,12 +1,12 @@
 // The student's video course: the Course outline for their rating, filled with the videos and articles
 // their instructor (and school pack) added, plus the flashcards that go with each section.
 import { useMemo } from "react";
-import { outlineFor, PRACTICE } from "../data/videoOutline";
+import { outlineWith, PRACTICE } from "../data/videoOutline";
 import type { StudentCard } from "./card";
 import { goalToRating, isLibraryItem, ratingsOf } from "./library";
 import { useSharedLibrary } from "./sync";
 
-export interface CourseItem { title: string; url: string; note?: string; slot?: string }
+export interface CourseItem { title: string; url: string; note?: string; slot?: string; order?: number }
 export interface CourseTopic { key: string; name: string; items: CourseItem[] }
 export interface CourseSection { key: string; name: string; topics: CourseTopic[]; review: CourseItem[]; practice: string[] }
 export interface Course { rating: string; sections: CourseSection[] }
@@ -20,16 +20,16 @@ export function useCourseItems(c: StudentCard): CourseItem[] {
     const out: CourseItem[] = [];
     const add = (i: CourseItem) => { if (i.slot && !seen.has(i.url)) { seen.add(i.url); out.push(i); } };
     (c.resources ?? []).forEach((r) => add(r));
-    lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).includes(rating)).forEach((r) => add({ title: r.title, url: r.url, note: r.note, slot: r.slot }));
+    lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).includes(rating)).forEach((r) => add({ title: r.title, url: r.url, note: r.note, slot: r.slot, order: r.order }));
     return out;
   }, [c, lib.items]);
 }
 
 export function courseFor(c: StudentCard, items: CourseItem[]): Course | null {
   const rating = goalToRating(c.goal);
-  const o = outlineFor(rating);
+  const o = outlineWith(rating, c.courseEdits);
   if (!o) return null;
-  const by = (slot: string) => items.filter((i) => i.slot === slot);
+  const by = (slot: string) => items.filter((i) => i.slot === slot).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
   return {
     rating,
     sections: o.sections.map((s) => ({

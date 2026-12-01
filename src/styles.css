@@ -1129,3 +1129,12 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .flagtick.u { border-color: var(--bad); }
 .workrow.reviewed .flagtick { background: var(--good); border-color: var(--good); color: #fff; }
 .workrow.reviewed b, .workrow.reviewed .worknote { color: var(--muted); }
+/* Course editing: drag videos, add sections and topics */
+.cvidrow { display: flex; align-items: center; gap: 4px; margin-left: 32px; }
+.cvidrow .cvid { flex: 1; margin-left: 0; }
+.cvidrow.lifted .cvid { box-shadow: 0 10px 28px rgba(0,0,0,.18); background: var(--surface); }
+.creview .cvidrow { margin-left: 0; }
+.vgrip { flex: none; width: 26px; height: 40px; border: 0; background: none; color: var(--muted); padding: 0; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.vgrip svg { width: 18px; height: 18px; }
+.addbtn-c { align-self: flex-start; margin-top: 6px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+.addsec { align-self: flex-start; border-style: dashed !important; }
