@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useToast } from "../components/ui";
 import { importLegacy } from "../lib/legacy";
 import { exportAll, restoreSnapshot, snapshot, useCollection, useSnapshots } from "../lib/store";
-import { signIn, signOut, signUp, syncConfigured, syncNow, useSharedLibrary, useSync } from "../lib/sync";
+import { changePassword, resetWithCode, sendPasswordReset, signIn, signOut, signUp, syncConfigured, syncNow, useSharedLibrary, useSync } from "../lib/sync";
 import BlitzAccess from "../components/BlitzAccess";
 import SegDefaults from "../components/SegDefaults";
 import ExaminerKey from "../components/ExaminerKey";
@@ -104,6 +104,7 @@ export default function Settings() {
               <button className="btn" onClick={() => syncNow()}>Sync now</button>
               <button className="btn" onClick={() => signOut()}>Sign out</button>
             </div>
+            <ChangePassword />
           </>
         ) : (
           <SignIn />
@@ -181,9 +182,10 @@ export default function Settings() {
 function SignIn() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  if (mode === "forgot") return <ForgotPassword email={email} onBack={() => setMode("in")} />;
   return (
     <form className="fields" onSubmit={async (e) => {
       e.preventDefault();
@@ -201,6 +203,7 @@ function SignIn() {
       <label className="f full">Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label className="f full">Password<input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
       {msg && <div className="full small" style={{ color: "var(--warn)" }}>{msg}</div>}
+      {mode === "in" && <div className="full"><button type="button" className="linkbtn small" onClick={() => setMode("forgot")}>Forgot password?</button></div>}
       <div className="row full">
         <button type="button" className="btn ghost sm" onClick={() => setMode(mode === "in" ? "up" : "in")}>
           {mode === "in" ? "Create an account instead" : "I already have an account"}
@@ -209,6 +212,64 @@ function SignIn() {
         <button className="btn primary" disabled={busy}>{mode === "in" ? "Sign in" : "Create account"}</button>
       </div>
       <p className="full small muted" style={{ margin: 0 }}>Anything already on this device uploads when you sign in.</p>
+    </form>
+  );
+}
+
+/** Forgot password: send the reset email, then type the code from it and a new password. */
+function ForgotPassword({ email: start, onBack }: { email: string; onBack: () => void }) {
+  const [email, setEmail] = useState(start);
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (f: () => Promise<unknown>) => {
+    setBusy(true); setMsg("");
+    try { await f(); } catch (err) { setMsg(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
+  };
+  return (
+    <form className="fields" onSubmit={(e) => {
+      e.preventDefault();
+      if (!sent) run(async () => { await sendPasswordReset(email); setSent(true); });
+      else run(() => resetWithCode(email, code, pw));
+    }}>
+      <div className="full"><b>Reset your password</b></div>
+      <label className="f full">Email<input type="email" autoComplete="email" required value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} /></label>
+      {sent && (
+        <>
+          <div className="full small">Check your email. Type the 6-digit code from it here with a new password, or tap the link in the email and set the new password there.</div>
+          <label className="f">Code from the email<input inputMode="numeric" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))} /></label>
+          <label className="f">New password<input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        </>
+      )}
+      {msg && <div className="full small" style={{ color: "var(--warn)" }}>{msg}</div>}
+      <div className="row full">
+        <button type="button" className="btn ghost sm" onClick={onBack}>Back to sign in</button>
+        <span className="spacer" />
+        {sent && <button type="button" className="btn sm" disabled={busy} onClick={() => run(() => sendPasswordReset(email))}>Send again</button>}
+        <button className="btn primary" disabled={busy}>{sent ? "Set new password" : "Send reset email"}</button>
+      </div>
+    </form>
+  );
+}
+
+/** Signed in: set a new password. */
+function ChangePassword() {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  if (!open) return <div><button className="linkbtn small" onClick={() => setOpen(true)}>Change password</button></div>;
+  return (
+    <form className="row" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      try { await changePassword(pw); toast("Password changed"); setOpen(false); setPw(""); } catch (err) { toast(err instanceof Error ? err.message : "Couldn't change it"); } finally { setBusy(false); }
+    }}>
+      <input type="password" autoComplete="new-password" minLength={8} required placeholder="New password (8+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} style={{ flex: 1 }} />
+      <button className="btn primary sm" disabled={busy}>Save</button>
+      <button type="button" className="btn sm" onClick={() => setOpen(false)}>Cancel</button>
     </form>
   );
 }

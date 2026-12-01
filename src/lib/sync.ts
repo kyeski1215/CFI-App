@@ -195,6 +195,35 @@ export async function signUp(email: string, password: string) {
   if (error) throw error;
   return !!data.session; // false → confirmation email sent
 }
+/* ---- forgotten passwords ----
+   The reset email has a link and (once the email template includes {{ .Token }}) a 6-digit code.
+   The code works anywhere, including the home-screen app, which a link can't open. */
+const RESET_FLAG = "reset";
+export async function sendPasswordReset(email: string) {
+  if (!supabase) throw new Error("Sync isn't configured");
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() + "?" + RESET_FLAG + "=1" });
+  if (error) throw error;
+}
+/** Sign in with the code from the reset email, then set the new password. */
+export async function resetWithCode(email: string, code: string, password: string) {
+  if (!supabase) throw new Error("Sync isn't configured");
+  const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "recovery" });
+  if (error) throw error;
+  await changePassword(password);
+}
+export async function changePassword(password: string) {
+  if (!supabase) throw new Error("Sync isn't configured");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+/** True when the app was opened from a reset link (the link signs you in; you still need a new password). */
+export const openedFromResetLink = () => new URLSearchParams(window.location.search).get(RESET_FLAG) === "1";
+export function clearResetFlag() {
+  const u = new window.URL(window.location.href);
+  u.searchParams.delete(RESET_FLAG);
+  window.history.replaceState(null, "", u.toString());
+}
+
 export async function signOut() {
   await supabase?.auth.signOut();
 }
