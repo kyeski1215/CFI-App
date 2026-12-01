@@ -22,12 +22,18 @@ function ReviewBody({ c }: { c: StudentCard }) {
   const unanswered = qs.filter((q) => !c.replies?.[q.id]).length;
 
   // Each thing to work on, newest first, with your note on it when there is one.
-  const work = new Map<string, { title: string; note?: string; when: string; r?: "W" | "U" }>();
+  // A flag is reviewed per lesson: a new flag on the same skill after a later flight shows up unticked again.
+  const work = new Map<string, { title: string; note?: string; when: string; r?: "W" | "U"; key: string }>();
   for (const e of c.log) {
-    for (const f of e.flags ?? []) if (!work.has(f.skill)) work.set(f.skill, { title: f.label, note: f.note, when: fmtDate(e.date), r: f.r });
-    for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, { title: k, when: `${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}` });
+    for (const f of e.flags ?? []) if (!work.has(f.skill)) work.set(f.skill, { title: f.label, note: f.note, when: fmtDate(e.date), r: f.r, key: `flag:${e.date}|${f.skill}` });
+    for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, { title: k, when: `${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}`, key: `flag:${e.date}|${k}` });
   }
-  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, { title: k, when: "From your training record" }));
+  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, { title: k, when: "From your training record", key: `flag:record|${k}` }));
+  const flags = [...work.entries()];
+  const isDone = (w: { key: string }) => !!act.reviewed?.[w.key];
+  const open = flags.filter(([, w]) => !isDone(w)).length;
+  // Unreviewed first, newest first within each group (the map is already newest first).
+  const sortedFlags = [...flags.filter(([, w]) => !isDone(w)), ...flags.filter(([, w]) => isDone(w))];
   const practiced: string[] = [];
   for (const sec of c.plan ?? []) for (const it of sec.items) if (it.mark === "Y" || it.mark === "R") practiced.push(`${it.label.replace(/ — /, " · ")} (${it.mark === "Y" ? "Practiced" : "Introduced"})`);
 
@@ -37,7 +43,7 @@ function ReviewBody({ c }: { c: StudentCard }) {
       <div className="chips" role="tablist" aria-label="Review">
         {(["Debriefs", "Work on", "Questions"] as const).map((t) => (
           <button key={t} role="tab" className="chip" aria-pressed={tab === t} aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t}{t === "Debriefs" && toReview ? ` · ${toReview}` : t === "Questions" && qs.length ? ` · ${qs.length}` : ""}
+            {t}{t === "Debriefs" && toReview ? ` · ${toReview}` : t === "Work on" && open ? ` · ${open}` : t === "Questions" && qs.length ? ` · ${qs.length}` : ""}
           </button>
         ))}
       </div>
@@ -54,14 +60,22 @@ function ReviewBody({ c }: { c: StudentCard }) {
           {work.size === 0 && practiced.length === 0 && <div className="empty">Nothing flagged right now. Nice work.</div>}
           {work.size > 0 && (
             <section className="card">
-              <h3>Flagged in your lessons</h3>
-              {[...work.entries()].map(([k, w]) => (
-                <div key={k} className="workrow">
-                  <span className={"dot " + (w.r === "U" ? "u" : "y")} aria-hidden="true" />
+              <div className="row">
+                <h3>Flagged in your lessons</h3>
+                <span className="spacer" />
+                <span className={"pill " + (open ? "p-warn" : "p-good")}>{open ? `${open} to review` : "All reviewed ✓"}</span>
+              </div>
+              <div className="small muted">{flags.length} flagged · {flags.length - open} reviewed. Tick each one once you've gone over it.</div>
+              {sortedFlags.map(([k, w]) => (
+                <div key={k} className={"workrow" + (isDone(w) ? " reviewed" : "")}>
+                  <button type="button" className={"tick flagtick " + (w.r === "U" ? "u" : "y")} role="checkbox" aria-checked={isDone(w)}
+                    aria-label={(isDone(w) ? "Reviewed: " : "Mark reviewed: ") + w.title} onClick={() => update(markReviewed(w.key, !isDone(w)))}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                  </button>
                   <span>
                     <b>{w.title}{w.r === "U" && <span className="srtag sr-U">Unsatisfactory</span>}</b>
                     {w.note && <span className="worknote">{w.note}</span>}
-                    <small>{w.when}</small>
+                    <small>{w.when}{isDone(w) ? ` · reviewed ${fmtDate(act.reviewed![w.key])}` : ""}</small>
                   </span>
                   <button className="btn sm" onClick={() => setAsk(w.title + (w.note ? `: ${w.note}` : ""))}>Ask</button>
                 </div>

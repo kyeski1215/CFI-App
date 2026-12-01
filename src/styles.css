@@ -1124,3 +1124,8 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .worknote { font-size: 14px; color: var(--ink); line-height: 1.35; margin: 2px 0; }
 .workrow { align-items: flex-start; }
 .workrow .dot { margin-top: 6px; }
+.flagtick { margin-top: 2px; }
+.flagtick.y { border-color: var(--warn); }
+.flagtick.u { border-color: var(--bad); }
+.workrow.reviewed .flagtick { background: var(--good); border-color: var(--good); color: #fff; }
+.workrow.reviewed b, .workrow.reviewed .worknote { color: var(--muted); }
