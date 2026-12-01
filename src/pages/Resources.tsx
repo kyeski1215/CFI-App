@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AircraftSection } from "./Aircraft";
 import { Modal } from "../components/ui";
-import { RATINGS, fetchYoutubeTitle, goalToRating, hostOf, isLibraryItem, ratingsOf, youtubeId, type LibraryItem } from "../lib/library";
+import { RATINGS, fetchYoutubeTitle, hostOf, isLibraryItem, ratingsForGoal, ratingsOf, youtubeId, type LibraryItem } from "../lib/library";
 import { create, put, remove, useCollection } from "../lib/store";
 import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
@@ -61,10 +61,10 @@ function LibraryPage({ tabs, course }: { tabs: ReactNode; course: boolean }) {
 
   // A signed-in student (no roster of their own): their instructor's picks plus the shared library for their rating.
   if (students.length === 0 && cards.length > 0) {
-    const mine = new Set(["General", ...cards.map((c) => goalToRating(c.goal))]);
+    const mine = new Set(["General", ...cards.flatMap((c) => ratingsForGoal(c.goal))]);
     const shared = lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).some((x) => mine.has(x))).map((r) => toItem(r, true));
     const items = dedupe([...cards.flatMap((c) => c.resources ?? []).map((r) => ({ ...r, shared: false })), ...shared]);
-    if (course) return <Course items={items} tabs={tabs} ratings={[...new Set(cards.map((c) => goalToRating(c.goal)))]} edits={cards[0]?.courseEdits} />;
+    if (course) return <Course items={items} tabs={tabs} ratings={[...new Set(cards.flatMap((c) => ratingsForGoal(c.goal)))]} edits={cards[0]?.courseEdits} />;
     return <Library items={items} title="Resources" tabs={tabs} />;
   }
   const own = recs.filter(isLibraryItem).map((r) => toItem(r, false));
@@ -256,7 +256,7 @@ function EditItem({ item, defaultRating, topics, onClose }: { item: Item | null;
  */
 function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs: ReactNode; editable?: boolean; ratings?: string[]; edits?: CourseEdits }) {
   useProfile(); // re-render when you add or rename sections and topics
-  const choices = ratings?.length ? OUTLINE_RATINGS.filter((r) => ratings.includes(r)) : OUTLINE_RATINGS;
+  const choices = ratings?.length ? ratings.filter((r) => OUTLINE_RATINGS.includes(r)) : OUTLINE_RATINGS;
   const [rating, setRating] = useState<string>(() => {
     try { const r = localStorage.getItem("cfi.v1.courserating"); if (r && choices.includes(r)) return r; } catch { /* private mode */ }
     return choices[0] ?? "Private";

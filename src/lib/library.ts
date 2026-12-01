@@ -44,12 +44,25 @@ export async function fetchYoutubeTitle(url: string): Promise<string | null> {
   }
 }
 
-/** What a student sees: their rating plus General. */
+/** The courses a student studies: their own rating first, then the ones it builds on (a commercial student reviews Private and Instrument too). */
+export function ratingsForGoal(goal: string): string[] {
+  const r = goalToRating(goal);
+  return ({
+    Private: ["Private"],
+    Instrument: ["Instrument", "Private"],
+    Commercial: ["Commercial", "Instrument", "Private"],
+    "Multi-Engine": ["Multi-Engine", "Commercial", "Instrument", "Private"],
+    CFI: ["CFI", "Commercial", "Instrument", "Private"],
+    CFII: ["CFII", "CFI", "Instrument"],
+  } as Record<string, string[]>)[r] ?? [r];
+}
+
+/** What a student sees: their rating and the ones it builds on, plus General. */
 export function libraryFor(s: Student, items: Resource[]) {
-  const mine = goalToRating(s.goal);
+  const mine = new Set([...ratingsForGoal(s.goal), "General"]);
   return items
     .filter(isLibraryItem)
-    .filter((r) => ratingsOf(r).some((x) => x === mine || x === "General"))
+    .filter((r) => ratingsOf(r).some((x) => mine.has(x)))
     .map(({ title, url, ratings, topic, note, pinned, slot, order }) => ({ title, url, ratings: ratings ?? ["General"], topic, note, pinned, slot, order }));
 }
 export type LibraryItem = ReturnType<typeof libraryFor>[number];

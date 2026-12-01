@@ -1,12 +1,12 @@
 // Student side, Learn tab: the course for their rating, in order. Each section has its videos and
 // articles (tap to watch, ticks off as watched), a section review, and flashcards to practice.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar } from "../../components/ui";
 import { markWatched, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems, type CourseItem } from "../../lib/course";
-import { hostOf, youtubeId } from "../../lib/library";
+import { hostOf, ratingsForGoal, youtubeId } from "../../lib/library";
 import { useStudentBase } from "../../lib/preview";
 import { deckStats } from "../../lib/study";
 import { sectionDeck, useDecks } from "./Study";
@@ -20,7 +20,10 @@ function LearnBody({ c }: { c: StudentCard }) {
   const me = useStudentBase();
   const { act, update } = useActivity(c);
   const items = useCourseItems(c);
-  const course = useMemo(() => courseFor(c, items), [c, items]);
+  // Their own course first; the ones it builds on (e.g. Private for a commercial student) one tap away.
+  const ratings = ratingsForGoal(c.goal);
+  const [rating, setRating] = useState(ratings[0]);
+  const course = useMemo(() => courseFor(c, items, rating), [c, items, rating]);
   const { all } = useDecks(c);
   const watched = act.watched ?? {};
   const open = (url: string) => update(markWatched(url));
@@ -36,6 +39,14 @@ function LearnBody({ c }: { c: StudentCard }) {
         <h1>Learn</h1>
         <div className="subtitle">{course.rating} course · watch, then practice each section</div>
       </div>
+      {ratings.length > 1 && (
+        <div className="chips kindtabs" role="tablist" aria-label="Course">
+          {ratings.map((r) => {
+            const n = items.filter((i) => courseFor(c, [i], r)?.sections.some((s) => [...s.topics.flatMap((t) => t.items), ...s.review].length)).length;
+            return <button key={r} role="tab" className="chip" aria-pressed={rating === r} aria-selected={rating === r} onClick={() => setRating(r)}>{r}{n ? <span className="muted"> {n}</span> : null}</button>;
+          })}
+        </div>
+      )}
 
       {allItems.length > 0 && (
         <section className="card learnhead">

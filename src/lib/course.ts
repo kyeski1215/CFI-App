@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { outlineWith, PRACTICE } from "../data/videoOutline";
 import type { StudentCard } from "./card";
-import { goalToRating, isLibraryItem, ratingsOf } from "./library";
+import { goalToRating, isLibraryItem, ratingsForGoal, ratingsOf } from "./library";
 import { useSharedLibrary } from "./sync";
 
 export interface CourseItem { title: string; url: string; note?: string; slot?: string; order?: number }
@@ -15,18 +15,18 @@ export interface Course { rating: string; sections: CourseSection[] }
 export function useCourseItems(c: StudentCard): CourseItem[] {
   const lib = useSharedLibrary();
   return useMemo(() => {
-    const rating = goalToRating(c.goal);
+    const ratings = new Set(ratingsForGoal(c.goal));
     const seen = new Set<string>();
     const out: CourseItem[] = [];
     const add = (i: CourseItem) => { if (i.slot && !seen.has(i.url)) { seen.add(i.url); out.push(i); } };
     (c.resources ?? []).forEach((r) => add(r));
-    lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).includes(rating)).forEach((r) => add({ title: r.title, url: r.url, note: r.note, slot: r.slot, order: r.order }));
+    lib.items.filter(isLibraryItem).filter((r) => ratingsOf(r).some((x) => ratings.has(x))).forEach((r) => add({ title: r.title, url: r.url, note: r.note, slot: r.slot, order: r.order }));
     return out;
   }, [c, lib.items]);
 }
 
-export function courseFor(c: StudentCard, items: CourseItem[]): Course | null {
-  const rating = goalToRating(c.goal);
+export function courseFor(c: StudentCard, items: CourseItem[], forRating?: string): Course | null {
+  const rating = forRating ?? goalToRating(c.goal);
   const o = outlineWith(rating, c.courseEdits);
   if (!o) return null;
   const by = (slot: string) => items.filter((i) => i.slot === slot).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));

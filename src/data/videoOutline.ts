@@ -185,7 +185,8 @@ export function outlineWith(rating: string, ...edits: (CourseEdits | undefined)[
   const base = outlineFor(rating);
   if (!base) return undefined;
   const secs: OutlineSection[] = base.sections.map((s) => ({ ...s, topics: [...s.topics] }));
-  for (const e of edits) for (const s of e?.sections ?? []) if (!secs.some((x) => x.key === s.key)) secs.push({ key: s.key, name: s.name, topics: [] });
+  const prefix = base.sections[0]?.key.split(".")[0] + ".";
+  for (const e of edits) for (const s of e?.sections ?? []) if (s.key.startsWith(prefix) && !secs.some((x) => x.key === s.key)) secs.push({ key: s.key, name: s.name, topics: [] });
   for (const e of edits)
     for (const [sk, ts] of Object.entries(e?.topics ?? {})) {
       const sec = secs.find((x) => x.key === sk);

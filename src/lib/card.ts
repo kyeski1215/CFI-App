@@ -9,7 +9,7 @@ import { mockSummary, skillSummary } from "./skills";
 import { daysBetween, todayStr } from "./store";
 import type { Rating } from "./skills";
 import type { Resource, Ride, Student } from "./types";
-import { goalToRating, libraryFor, type LibraryItem } from "./library";
+import { libraryFor, ratingsForGoal, type LibraryItem } from "./library";
 import { hoursProgress } from "./hours";
 import { segSkill } from "./segSkills";
 import { mergedCourseEdits } from "./courseEdits";
@@ -44,6 +44,14 @@ export interface StudentCard {
   /** Set on the student's device from the shared row: who shared it, and the card id. Not published. */
   _owner?: string;
   _id?: string;
+}
+
+/** Several ratings' course additions in one set (section and topic keys are prefixed by rating, so they don't collide). */
+function mergeEdits(list: (import("../data/videoOutline").CourseEdits | undefined)[]) {
+  const sections = list.flatMap((e) => e?.sections ?? []);
+  const topics: Record<string, { key: string; name: string }[]> = {};
+  for (const e of list) for (const [k, v] of Object.entries(e?.topics ?? {})) topics[k] = [...(topics[k] ?? []), ...v];
+  return sections.length || Object.keys(topics).length ? { sections, topics } : undefined;
 }
 
 /** A stable id for a lesson-log entry, the same on the instructor's and the student's device. */
@@ -109,7 +117,7 @@ export function buildCard(s: Student, rides: Ride[], instructor?: string, librar
       })),
     replies: s.qReplies && Object.keys(s.qReplies).length ? s.qReplies : undefined,
     oralEdits: groundEdits(),
-    courseEdits: mergedCourseEdits(goalToRating(s.goal)),
+    courseEdits: mergeEdits(ratingsForGoal(s.goal).map(mergedCourseEdits)),
   };
 }
 
