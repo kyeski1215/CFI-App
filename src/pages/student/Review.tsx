@@ -21,9 +21,13 @@ function ReviewBody({ c }: { c: StudentCard }) {
   const qs = [...(act.questions ?? [])].reverse();
   const unanswered = qs.filter((q) => !c.replies?.[q.id]).length;
 
-  const work = new Map<string, string>();
-  for (const e of c.log) for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, `Flagged ${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}`);
-  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, "From your training record"));
+  // Each thing to work on, newest first, with your note on it when there is one.
+  const work = new Map<string, { title: string; note?: string; when: string; r?: "W" | "U" }>();
+  for (const e of c.log) {
+    for (const f of e.flags ?? []) if (!work.has(f.skill)) work.set(f.skill, { title: f.label, note: f.note, when: fmtDate(e.date), r: f.r });
+    for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, { title: k, when: `${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}` });
+  }
+  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, { title: k, when: "From your training record" }));
   const practiced: string[] = [];
   for (const sec of c.plan ?? []) for (const it of sec.items) if (it.mark === "Y" || it.mark === "R") practiced.push(`${it.label.replace(/ — /, " · ")} (${it.mark === "Y" ? "Practiced" : "Introduced"})`);
 
@@ -51,8 +55,16 @@ function ReviewBody({ c }: { c: StudentCard }) {
           {work.size > 0 && (
             <section className="card">
               <h3>Flagged in your lessons</h3>
-              {[...work.entries()].map(([k, why]) => (
-                <div key={k} className="workrow"><span className="dot y" aria-hidden="true" /><span><b>{k}</b><small>{why}</small></span><button className="btn sm" onClick={() => setAsk(k)}>Ask</button></div>
+              {[...work.entries()].map(([k, w]) => (
+                <div key={k} className="workrow">
+                  <span className={"dot " + (w.r === "U" ? "u" : "y")} aria-hidden="true" />
+                  <span>
+                    <b>{w.title}{w.r === "U" && <span className="srtag sr-U">Unsatisfactory</span>}</b>
+                    {w.note && <span className="worknote">{w.note}</span>}
+                    <small>{w.when}</small>
+                  </span>
+                  <button className="btn sm" onClick={() => setAsk(w.title + (w.note ? `: ${w.note}` : ""))}>Ask</button>
+                </div>
               ))}
             </section>
           )}

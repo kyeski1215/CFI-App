@@ -11,6 +11,7 @@ import type { Rating } from "./skills";
 import type { Resource, Ride, Student } from "./types";
 import { libraryFor, type LibraryItem } from "./library";
 import { hoursProgress } from "./hours";
+import { segSkill } from "./segSkills";
 
 export interface StudentCard {
   v: 1;
@@ -30,7 +31,7 @@ export interface StudentCard {
   briefing: Briefing | null;
   hours?: { title: string; rows: { label: string; ref: string; have: number; need: number; unit: string; met: boolean }[] } | null;
   resources?: LibraryItem[]; // instructor's recommended videos/links for this student's rating + General
-  log: { date: string; kind: string; tail?: string; hrs?: string; lesson?: string; text?: string; notes?: string; ratings?: Record<string, Rating> }[];
+  log: { date: string; kind: string; tail?: string; hrs?: string; lesson?: string; text?: string; notes?: string; ratings?: Record<string, Rating>; flags?: { label: string; skill: string; note?: string; r: "W" | "U" }[] }[];
   /** Your replies to the student's in-app questions, by question id. */
   replies?: Record<string, { text: string; at: string; inPerson?: boolean }>;
   /** Your edits to ground-module names, sources and oral-check questions, for the student's flashcards. */
@@ -97,7 +98,12 @@ export function buildCard(s: Student, rides: Ride[], instructor?: string, librar
       .filter((e) => e.date)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 40)
-      .map((e) => ({ date: e.date, kind: e.kind, tail: e.tail, hrs: e.hrs, lesson: e.lesson, text: e.text, ratings: e.ratings, notes: s.shareNotes ? e.notes : undefined })),
+      .map((e) => ({
+        date: e.date, kind: e.kind, tail: e.tail, hrs: e.hrs, lesson: e.lesson, text: e.text, ratings: e.ratings, notes: s.shareNotes ? e.notes : undefined,
+        // The parts of the flight rated Work on / Unsatisfactory, with your note on each, once the student has
+        // the debrief text (which already has these notes) or you share raw notes.
+        flags: s.shareNotes || e.text ? e.segs?.filter((g) => g.r === "W" || g.r === "U").map((g) => ({ label: g.label, skill: segSkill(g) ?? g.label, note: g.text.trim() || undefined, r: g.r as "W" | "U" })) : undefined,
+      })),
     replies: s.qReplies && Object.keys(s.qReplies).length ? s.qReplies : undefined,
     oralEdits: groundEdits(),
   };
