@@ -30,7 +30,7 @@ export const OUTLINES: Outline[] = [
     ]],
     ["Performance & limitations", [
       "Density altitude", "Weight and balance", "Center of gravity", "Takeoff and landing performance charts", "Climb and cruise performance",
-      "V-speeds", "Crosswind component",
+      "Airspeeds", "V-speeds", "Crosswind component",
     ]],
     ["Weather theory", [
       "The atmosphere and pressure", "Temperature and lapse rates", "Moisture, dew point and fog", "Clouds", "Atmospheric stability",
