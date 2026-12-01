@@ -11,9 +11,11 @@ import { useStudentBase } from "../../lib/preview";
 import { deckStats } from "../../lib/study";
 import { sectionDeck, useDecks } from "./Study";
 import { StudentGate } from "./shared";
+import { usePreview } from "../../lib/preview";
+import { useSharedFleet } from "../../lib/sync";
 
 export default function Learn() {
-  return <StudentGate title="Learn">{(c) => <LearnBody c={c} />}</StudentGate>;
+  return <StudentGate title="Course">{(c) => <LearnBody c={c} />}</StudentGate>;
 }
 
 function LearnBody({ c }: { c: StudentCard }) {
@@ -22,13 +24,15 @@ function LearnBody({ c }: { c: StudentCard }) {
   const items = useCourseItems(c);
   // Their own course first; the ones it builds on (e.g. Private for a commercial student) one tap away.
   const ratings = ratingsForGoal(c.goal);
-  const [rating, setRating] = useState(ratings[0]);
+  const hasVideos = (r: string) => !!courseFor(c, items, r)?.sections.some((s) => s.review.length || s.topics.some((t) => t.items.length));
+  const [picked, setRating] = useState<string | null>(null);
+  const rating = picked ?? ratings.find(hasVideos) ?? ratings[0];
   const course = useMemo(() => courseFor(c, items, rating), [c, items, rating]);
   const { all } = useDecks(c);
   const watched = act.watched ?? {};
   const open = (url: string) => update(markWatched(url));
 
-  if (!course) return <><h1>Learn</h1><div className="empty">There's no course for {c.goal} yet.</div><Link className="btn" to={me + "/study"}>All flashcards</Link></>;
+  if (!course) return <><h1>Course</h1><CourseNav /><div className="empty">There's no course for {c.goal} yet.</div><Link className="btn" to={me + "/study"}>All flashcards</Link></>;
   const allItems = course.sections.flatMap((s) => [...s.topics.flatMap((t) => t.items), ...s.review]);
   const seen = allItems.filter((i) => watched[i.url]).length;
   const up = nextUnwatched(course, watched);
@@ -36,9 +40,10 @@ function LearnBody({ c }: { c: StudentCard }) {
   return (
     <>
       <div>
-        <h1>Learn</h1>
+        <h1>Course</h1>
         <div className="subtitle">{course.rating} course · watch, then practice each section</div>
       </div>
+      <CourseNav />
       {ratings.length > 1 && (
         <div className="chips kindtabs" role="tablist" aria-label="Course">
           {ratings.map((r) => {
@@ -125,6 +130,20 @@ function Item({ i, done, onOpen, onToggle }: { i: CourseItem; done: boolean; onO
       <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={(done ? "Watched: " : "Mark watched: ") + i.title} onClick={onToggle}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
       </button>
+    </div>
+  );
+}
+
+/** Course · All videos & links · Aircraft: everything to study from, in one tab. */
+function CourseNav() {
+  const pv = usePreview();
+  const fleet = useSharedFleet().items;
+  if (pv) return null; // the library pages aren't part of the preview
+  return (
+    <div className="chips kindtabs" role="tablist" aria-label="Course">
+      <button role="tab" className="chip" aria-pressed aria-selected>Course</button>
+      <Link role="tab" className="chip" to="/resources?tab=library">All videos & links</Link>
+      {fleet.length > 0 && <Link role="tab" className="chip" to="/resources?tab=aircraft">Aircraft</Link>}
     </div>
   );
 }

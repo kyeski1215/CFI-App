@@ -13,6 +13,7 @@ import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
 import { todayStr } from "../../lib/store";
+import { ratingsForGoal } from "../../lib/library";
 import { flowsFor } from "../../data/flows";
 import { todayCards, useDecks } from "./Study";
 import { useMemo } from "react";
@@ -122,6 +123,7 @@ function NextBody({ c }: { c: StudentCard }) {
         </div>
       )}
 
+      <CourseCard c={c} />
       <ChairFlyCard c={c} />
 
       {workOn.length > 0 && (
@@ -193,5 +195,31 @@ function ChairFlyCard({ c }: { c: StudentCard }) {
         </Link>
       )) : <div className="small muted">Step-by-step flows to run through at home before you fly.</div>}
     </section>
+  );
+}
+
+/** Where they are in their video course, one tap from the Course tab. */
+function CourseCard({ c }: { c: StudentCard }) {
+  const me = useStudentBase();
+  const { act } = useActivity(c);
+  const items = useCourseItems(c);
+  // Their own course, or the first one it builds on that has videos (a commercial student's may all be in Private).
+  const course = useMemo(() => {
+    for (const r of ratingsForGoal(c.goal)) {
+      const k = courseFor(c, items, r);
+      if (k?.sections.some((s) => s.review.length || s.topics.some((t) => t.items.length))) return k;
+    }
+    return null;
+  }, [c, items]);
+  const all = (course?.sections ?? []).flatMap((s) => [...s.topics.flatMap((t) => t.items), ...s.review]);
+  if (!course || !all.length) return null;
+  const seen = all.filter((i) => act.watched?.[i.url]).length;
+  const up = nextUnwatched(course, act.watched);
+  return (
+    <Link className="card coursecard" to={me + "/learn"}>
+      <div className="row"><h3>{course.rating} course</h3><span className="spacer" /><span className="small muted">{seen} of {all.length} watched</span></div>
+      <div className="cc-bar"><i style={{ width: (seen / all.length) * 100 + "%" }} /></div>
+      <span className="small">{up ? <>Up next: <b>{up.topic.name}</b> · {up.section.name}</> : "All watched ✓ Keep practicing the flashcards."}</span>
+    </Link>
   );
 }

@@ -40,12 +40,12 @@ const SIDE_EXTRA = [
 // What a student who signs in (and has no roster of their own) sees.
 const STUDENT_NAV = [
   { to: "/me", label: "Today", icon: Icon.next },
-  { to: "/me/learn", label: "Learn", icon: Icon.cards },
+  { to: "/me/learn", label: "Course", icon: Icon.resources },
   { to: "/me/review", label: "Debriefs", icon: Icon.chat },
   { to: "/me/progress", label: "Me", icon: Icon.chart },
 ];
+// Videos, links and aircraft live inside the Course tab for students.
 const STUDENT_MORE = [
-  { to: "/resources", label: "Resources", icon: Icon.resources },
   { to: "/settings", label: "Settings", icon: Icon.settings },
 ];
 

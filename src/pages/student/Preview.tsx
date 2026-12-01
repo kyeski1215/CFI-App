@@ -39,7 +39,7 @@ export default function StudentPreview() {
   const base = `/preview/${id}`;
   const pv: Preview = { card, act: row?.data ?? {}, base, blocked: () => toast("Preview only. Nothing was changed.") };
   const first = s.name.split(" ")[0] || "student";
-  const tabs = [["", "Today"], ["/learn", "Learn"], ["/review", "Debriefs"], ["/progress", "Me"]] as const;
+  const tabs = [["", "Today"], ["/learn", "Course"], ["/review", "Debriefs"], ["/progress", "Me"]] as const;
   return (
     <PreviewCtx.Provider value={pv}>
       <div className="previewbar" role="status">

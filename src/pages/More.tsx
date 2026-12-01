@@ -8,7 +8,6 @@ export const MORE_LINKS = [
 ];
 
 const STUDENT_LINKS = [
-  { to: "/resources", label: "Resources", desc: "Videos, links and aircraft documents", icon: Icon.resources },
   { to: "/settings", label: "Settings", desc: "Sign-in and app color", icon: Icon.settings },
 ];
 

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AircraftSection } from "./Aircraft";
 import { Modal } from "../components/ui";
 import { RATINGS, fetchYoutubeTitle, hostOf, isLibraryItem, ratingsForGoal, ratingsOf, youtubeId, type LibraryItem } from "../lib/library";
@@ -25,7 +25,10 @@ export default function Resources() {
   const showAircraft = !isStudent || fleet.length > 0 || aircraft.length > 0;
   const want = params.get("tab");
   const tab = showAircraft && want === "aircraft" ? "aircraft" : want === "library" ? "library" : "course";
-  const go = (t: string) => setParams(t === "course" ? {} : { tab: t }, { replace: true });
+  const nav = useNavigate();
+  // Students study the course in their Course tab (with progress and practice); these pages are its other two parts.
+  const go = (t: string) => (isStudent && t === "course" ? nav("/me/learn") : setParams(t === "course" ? {} : { tab: t }, { replace: true }));
+  if (isStudent && tab === "course") return <Navigate to="/me/learn" replace />;
   const tabs = (
     <div className="chips kindtabs" role="tablist" aria-label="Resources">
       <button role="tab" className="chip" aria-pressed={tab === "course"} aria-selected={tab === "course"} onClick={() => go("course")}>Course</button>
