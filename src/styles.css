@@ -1158,3 +1158,20 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .cc-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .startertext { min-height: 320px !important; font-size: 14px !important; line-height: 1.45; }
 .startercard { gap: 6px; border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); }
+/* Chair fly tab */
+.cf-stats { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+.cf-stats > span, .cf-plane { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 92px; }
+.cf-stats b { font-size: 20px; line-height: 1.1; }
+.cf-stats small, .cf-plane small { color: var(--muted); font-size: 11.5px; }
+.cf-plane { flex: 1; min-width: 150px; }
+.cf-plane select { border: 0; padding: 2px 0 0; background: transparent; font-weight: 600; font-size: 15px; }
+.cf-note { display: block; font-size: 14px; color: var(--ink); margin: 2px 0; line-height: 1.35; }
+.flowrow.done b { color: var(--muted); }
+.cf-brief { border-left: 3px solid var(--accent); }
+.chairassign { display: flex; flex-direction: column; gap: 8px; }
+.chairassign.full { grid-column: 1 / -1; }
+.ca-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ca-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ca-row small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-preview { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; color: inherit; text-align: left; cursor: pointer; }

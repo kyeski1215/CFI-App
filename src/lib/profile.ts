@@ -18,6 +18,10 @@ export interface Profile extends BaseRec {
   courseEdits?: Record<string, CourseEdits>;
   /** Your "getting started" list for new students (Settings). Empty = the app's default. */
   starterText?: string;
+  /** Chair fly: your edits to the built-in flows, your own flows, and your home airport details. */
+  flowEdits?: Record<string, import("./chairfly").FlowEdit>;
+  customFlows?: import("../data/flows").Flow[];
+  flowPlace?: import("./chairfly").FlowPlace;
 }
 const ID = "me";
 export const useProfile = () => useRecord<Profile>("profile", ID);

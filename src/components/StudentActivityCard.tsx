@@ -1,6 +1,7 @@
 // Instructor's view of what a student has been doing on their side: questions, lesson prep, debriefs read, studying.
 import { useState } from "react";
-import { useStudentActivity } from "../lib/activity";
+import { flownThisWeek, useStudentActivity } from "../lib/activity";
+import { runsSince } from "../lib/chairfly";
 import { buildBriefing } from "../lib/briefing";
 import { logKey, type StudentCard } from "../lib/card";
 import { put, fmtDate, todayStr } from "../lib/store";
@@ -43,6 +44,9 @@ function Body({ s, act, updated }: { s: Student; act: NonNullable<ReturnType<typ
   }
   const flagDone = flagKeys.filter((k) => act.reviewed?.[k]).length;
   const watched = Object.keys(act.watched ?? {}).length;
+  const flownWeek = flownThisWeek(act);
+  const assigned = s.chairAssign ?? [];
+  const assignedDone = assigned.filter((a) => runsSince(act.flownLog, a.flow, a.date)).length;
   const reply = (id: string, text: string, inPerson = false) => put("students", { ...s, qReplies: { ...replies, [id]: { text, at: todayStr(), inPerson } } });
 
   return (
@@ -57,6 +61,8 @@ function Body({ s, act, updated }: { s: Student; act: NonNullable<ReturnType<typ
           {lastDebrief && <div><span>Read your last debrief ({lastDebrief.lesson || fmtDate(lastDebrief.date)})</span><b className={readIt ? "good" : "muted"}>{readIt ? "Yes · " + fmtDate(readIt) : "Not yet"}</b></div>}
           {flagKeys.length > 0 && <div><span>Flagged items reviewed</span><b className={flagDone === flagKeys.length ? "good" : "muted"}>{flagDone} of {flagKeys.length}</b></div>}
           <div><span>Course videos & articles watched</span><b>{watched}</b></div>
+          <div><span>Chair flown this week</span><b>{flownWeek}{flownWeek === 1 ? " time" : " times"}</b></div>
+          {assigned.length > 0 && <div><span>Assigned chair-fly flows done</span><b className={assignedDone === assigned.length ? "good" : "muted"}>{assignedDone} of {assigned.length}</b></div>}
         </div>
         {answered.length > 0 && <div className="small muted">Answered: {answered.map((q) => `“${q.text.slice(0, 50)}${q.text.length > 50 ? "…" : ""}”`).join(" · ")}</div>}
         <div className="small muted">Last active {fmtDate(updated.slice(0, 10))}</div>

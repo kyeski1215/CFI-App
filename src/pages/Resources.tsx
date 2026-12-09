@@ -1,3 +1,4 @@
+import FlowEditor from "../components/FlowEditor";
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AircraftSection } from "./Aircraft";
@@ -24,7 +25,7 @@ export default function Resources() {
   const isStudent = students.length === 0 && cards.length > 0;
   const showAircraft = !isStudent || fleet.length > 0 || aircraft.length > 0;
   const want = params.get("tab");
-  const tab = showAircraft && want === "aircraft" ? "aircraft" : want === "library" ? "library" : "course";
+  const tab = showAircraft && want === "aircraft" ? "aircraft" : want === "library" ? "library" : !isStudent && want === "chairfly" ? "chairfly" : "course";
   const nav = useNavigate();
   // Students study the course in their Course tab (with progress and practice); these pages are its other two parts.
   const go = (t: string) => (isStudent && t === "course" ? nav("/me/learn") : setParams(t === "course" ? {} : { tab: t }, { replace: true }));
@@ -33,9 +34,19 @@ export default function Resources() {
     <div className="chips kindtabs" role="tablist" aria-label="Resources">
       <button role="tab" className="chip" aria-pressed={tab === "course"} aria-selected={tab === "course"} onClick={() => go("course")}>Course</button>
       <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => go("library")}>All videos & links</button>
+      {!isStudent && <button role="tab" className="chip" aria-pressed={tab === "chairfly"} aria-selected={tab === "chairfly"} onClick={() => go("chairfly")}>Chair fly</button>}
       {showAircraft && <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => go("aircraft")}>Aircraft</button>}
     </div>
   );
+  if (tab === "chairfly") {
+    return (
+      <div className="page">
+        <header className="page-head"><div><h1>Resources</h1></div></header>
+        {tabs}
+        <FlowEditor />
+      </div>
+    );
+  }
   if (tab === "aircraft") {
     return (
       <div className="page">

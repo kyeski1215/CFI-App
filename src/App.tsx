@@ -40,6 +40,7 @@ const SIDE_EXTRA = [
 const STUDENT_NAV = [
   { to: "/me", label: "Today", icon: Icon.next },
   { to: "/me/learn", label: "Course", icon: Icon.resources },
+  { to: "/me/chairfly", label: "Chair fly", icon: Icon.plane },
   { to: "/me/review", label: "Debriefs", icon: Icon.chat },
   { to: "/me/progress", label: "Me", icon: Icon.chart },
 ];
@@ -57,7 +58,8 @@ export default function App() {
   const studentMode = cards.length > 0 && students.length === 0;
   const studentMore = STUDENT_MORE;
   const side = studentMode ? [...STUDENT_NAV, ...studentMore] : [...MAIN, ...(cards.length ? [{ to: "/me", label: "My training", icon: Icon.roster }] : []), ...SIDE_EXTRA];
-  const tabs = studentMode ? [...STUDENT_NAV, { to: "/more", label: "More", icon: Icon.more }] : [...MAIN, { to: "/more", label: "More", icon: Icon.more }];
+  // Students have five tabs and no More; Settings is a link on their Me tab.
+  const tabs = studentMode ? STUDENT_NAV : [...MAIN, { to: "/more", label: "More", icon: Icon.more }];
   const home = studentMode ? "/me" : "/students";
   // A new page starts at the top (the browser otherwise keeps the last page's scroll position).
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);

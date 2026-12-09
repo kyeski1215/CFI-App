@@ -18,6 +18,7 @@ export interface Activity {
   watched?: Record<string, string>; // course video/article url → date opened or marked watched
   daily?: Record<string, string>; // date → when the 10-minute session was finished
   flown?: Record<string, string>; // chair-fly flow id → date last run through
+  flownLog?: Record<string, string[]>; // chair-fly flow id → every run (ISO time), newest last
 }
 
 /** Combine two copies (e.g. phone and laptop): keep every question, the newest flashcard state, the most studied. */
@@ -38,6 +39,11 @@ export function mergeActivity(a: Activity = {}, b: Activity = {}): Activity {
     watched: later(a.watched, b.watched, (p, q) => p > q),
     daily: later(a.daily, b.daily, (p, q) => p > q),
     flown: later(a.flown, b.flown, (p, q) => p > q),
+    flownLog: (() => {
+      const out: Record<string, string[]> = {};
+      for (const k of new Set([...Object.keys(a.flownLog ?? {}), ...Object.keys(b.flownLog ?? {})])) out[k] = [...new Set([...(a.flownLog?.[k] ?? []), ...(b.flownLog?.[k] ?? [])])].sort().slice(-60);
+      return out;
+    })(),
   };
 }
 
@@ -129,7 +135,16 @@ export const markWatched = (url: string, on = true) => (a: Activity): Activity =
   return { ...a, watched };
 };
 export const markDaily = () => (a: Activity): Activity => ({ ...a, daily: { ...a.daily, [todayStr()]: new Date().toISOString() } });
-export const markFlown = (id: string) => (a: Activity): Activity => ({ ...a, flown: { ...a.flown, [id]: todayStr() } });
+export const markFlown = (id: string) => (a: Activity): Activity => ({
+  ...a,
+  flown: { ...a.flown, [id]: todayStr() },
+  flownLog: { ...a.flownLog, [id]: [...(a.flownLog?.[id] ?? []), new Date().toISOString()].slice(-60) },
+});
+/** Chair-fly runs in the last 7 days. */
+export const flownThisWeek = (a: Activity) => {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  return Object.values(a.flownLog ?? {}).flat().filter((t) => t >= since).length;
+};
 /** Days in a row (ending today, or yesterday if today isn't done yet) with any studying, a video, or a chair fly. */
 export function streak(a: Activity) {
   const days = new Set([...Object.keys(a.studied ?? {}), ...Object.keys(a.daily ?? {}), ...Object.values(a.watched ?? {}), ...Object.values(a.flown ?? {})]);

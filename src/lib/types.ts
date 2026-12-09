@@ -41,6 +41,8 @@ export interface Checkride {
 }
 
 export interface Student extends BaseRec {
+  /** Chair-fly flows you assigned (from a debrief or the student page). */
+  chairAssign?: import("./chairfly").ChairAssign[];
   name: string;
   goal: string;
   status: string;

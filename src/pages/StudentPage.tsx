@@ -7,6 +7,7 @@ import { mockSummary, skillSummary } from "../lib/skills";
 import { claudePrompt, firstName, smsHref, studentText, type TextMode } from "../lib/studentText";
 import BriefingCard from "../components/BriefingCard";
 import StudentActivityCard from "../components/StudentActivityCard";
+import ChairAssign from "../components/ChairAssign";
 import CheckrideModal from "../components/CheckrideModal";
 import PlanEditor from "../components/PlanEditor";
 import GroundChecklist from "../components/GroundChecklist";
@@ -226,6 +227,8 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
 
   const first = firstName(s.name);
   const last = [...(s.log ?? [])].filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  // The latest flight with parts rated Work on / Unsatisfactory: its flows are the chair-fly suggestions.
+  const lastFlagged = [...(s.log ?? [])].filter((e) => e.date && e.segs?.some((g) => g.r === "W" || g.r === "U")).sort((a, b) => b.date.localeCompare(a.date))[0];
   const plan = guideFor(s);
   const prog = guideProgress(s);
   const topics = topicsFor(s);
@@ -331,6 +334,12 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
           </>}
         </section>
       )}
+
+      {/* Chair fly assignments (suggested from the last flight's flagged parts) */}
+      <details className="fold ov-chair" open={(s.chairAssign ?? []).length > 0}>
+        <summary><span className="ft">Chair fly</span><span className="small muted">{(s.chairAssign ?? []).length ? `${(s.chairAssign ?? []).length} assigned` : "assign flows to practice at home"}</span></summary>
+        <div className="fb"><ChairAssign s={s} update={update} segs={lastFlagged?.segs} lesson={lastFlagged?.lesson} compact /></div>
+      </details>
 
       {/* 5. From the student (only when they use their side) */}
       <StudentActivityCard s={s} />
@@ -726,7 +735,7 @@ function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; r
 /**
  * Step 2 of logging, for the draft (nothing is in the log until Save to log; Close keeps the draft) or a saved lesson.
  */
-function WrapUp({ s, e, isDraft, onClose, set, onGrade, onSave, onDiscard }: {
+function WrapUp({ s, e, isDraft, update, onClose, set, onGrade, onSave, onDiscard }: {
   s: Student; e: LogEntry; isDraft?: boolean; update: (p: Partial<Student>) => void; onClose: () => void;
   set: (p: Partial<LogEntry>) => void; onGrade: Grade; onSave: () => void; onDiscard?: () => void;
 }) {
@@ -744,6 +753,7 @@ function WrapUp({ s, e, isDraft, onClose, set, onGrade, onSave, onDiscard }: {
           <div className="row"><label htmlFor={"regs-" + e.id}>Regs</label><span className="spacer" /><Link className="small" to={`/regs?student=${s.id}&entry=${isDraft ? "draft" : e.id}`} state={{ from: `/students/${s.id}?tab=Log` }}>Pick from Reg Logger</Link></div>
           <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
         </div>
+        {e.kind !== "ground" && <ChairAssign s={s} update={update} segs={e.segs} lesson={e.lesson} date={e.date} />}
         <StudentTextBox s={s} e={e} onText={(text) => set({ text })} />
       </div>
       {confirming ? (

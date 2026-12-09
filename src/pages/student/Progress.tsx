@@ -1,7 +1,9 @@
 // Student side, Me tab: checkride readiness, hours, syllabus progress, strengths and needs-work.
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { Bar } from "../../components/ui";
 import { useActivity } from "../../lib/activity";
+import { usePreview } from "../../lib/preview";
 import type { StudentCard } from "../../lib/card";
 import { fmtDate } from "../../lib/store";
 import { courseFor, useCourseItems } from "../../lib/course";
@@ -15,7 +17,7 @@ export default function Progress() {
     <StudentGate title="Me">
       {(c) => (
         <>
-          <h1>Me</h1>
+          <div className="row"><h1>Me</h1><span className="spacer" /><SettingsLink /></div>
           <Readiness c={c} />
           <CardView c={c} progressOnly />
           <div className="small muted">Updated {fmtDate(c.updated.slice(0, 10))} · <button className="linkbtn" onClick={() => loadMyCards()}>Refresh</button></div>
@@ -23,6 +25,10 @@ export default function Progress() {
       )}
     </StudentGate>
   );
+}
+
+function SettingsLink() {
+  return usePreview() ? null : <Link className="btn sm" to="/settings">Settings</Link>;
 }
 
 const MOCK_SCORE: Record<string, number> = { "Ready for checkride": 100, "Needs another mock": 60, "Not ready": 30 };

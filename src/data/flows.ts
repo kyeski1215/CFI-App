@@ -1,5 +1,6 @@
 // Chair-fly flows: step-by-step procedures a student says out loud at home, one step per screen.
 // Generic technique only: every number comes from the airplane's POH and the school's checklists.
+// {Vy}, {glide}, {tpa}… are filled in from the airplane and home airport (lib/chairfly.ts fill()).
 
 export interface Flow {
   id: string;
@@ -43,14 +44,14 @@ export const FLOWS: Flow[] = [
     "Line up on the centerline, heading indicator checks with the runway.",
     "Full power smoothly. Check: engine instruments green, airspeed alive.",
     "Right rudder to stay on the centerline as power comes in.",
-    "At rotation speed, gently raise the nose to the climb attitude.",
-    "Climb at Vy, trim, and keep right rudder in.",
+    "At {Vr}, gently raise the nose to the climb attitude.",
+    "Climb at {Vy}, trim, and keep right rudder in.",
     "At a safe altitude: after-takeoff checklist, then turn crosswind or depart.",
   ] },
   { id: "pattern", name: "Traffic pattern and normal landing", group: "Takeoff & landing", tags: ["pattern", "landing", "landings", "solo", "go-around"], steps: [
-    "Enter downwind at pattern altitude, 45° to the midfield. Make your radio call.",
+    "Enter downwind at {tpa}, 45° to the midfield. Radio call to {tower}.",
     "Pre-landing checklist on downwind (GUMPS), out loud.",
-    "Abeam your touchdown point: power back, first notch of flaps, pitch for approach speed, trim.",
+    "Abeam your touchdown point: power back, first notch of flaps, pitch for {approach}, trim.",
     "Turn base when the runway is about 45° behind you. Flaps as needed. Radio call.",
     "Turn final, line up with the centerline. Final flaps, final approach speed.",
     "Stabilized by 500 ft: on speed, on glidepath, configured. If not, go around.",
@@ -63,7 +64,7 @@ export const FLOWS: Flow[] = [
     "Pitch for climb: stop the descent first.",
     "Right rudder as the power comes in.",
     "Flaps up in steps once you're climbing (first to the takeoff setting).",
-    "Climb at Vy. Sidestep the runway to keep traffic in sight.",
+    "Climb at {Vy}. Sidestep the runway to keep traffic in sight.",
     "Radio call, then rejoin the pattern.",
   ] },
   { id: "crosswind-landing", name: "Crosswind landing", group: "Takeoff & landing", tags: ["crosswind", "slip"], steps: [
@@ -77,8 +78,8 @@ export const FLOWS: Flow[] = [
   { id: "short-field", name: "Short-field takeoff and landing", group: "Takeoff & landing", tags: ["short", "short-field", "short field", "soft"], steps: [
     "Takeoff: flaps per the POH, use every foot of runway.",
     "Hold the brakes, full power, check the engine, then release.",
-    "Rotate at the POH speed and climb at Vx until clear of the obstacle.",
-    "Then lower the nose to Vy, flaps up in steps.",
+    "Rotate at the POH speed and climb at {Vx} until clear of the obstacle.",
+    "Then lower the nose to {Vy}, flaps up in steps.",
     "Landing: full flaps, exact approach speed, aim at your point.",
     "Firm touchdown at the point with no float.",
     "Flaps up, back pressure, maximum braking without skidding.",
@@ -95,7 +96,7 @@ export const FLOWS: Flow[] = [
   { id: "slow-flight", name: "Slow flight", group: "Maneuvers", tags: ["slow flight", "slow-flight", "stall", "stalls"], steps: [
     "Clearing turns and the pre-maneuver checklist. Pick a heading and altitude.",
     "Carb heat (if equipped), power back.",
-    "Hold altitude as you slow down. Flaps in steps below the flap speed.",
+    "Hold altitude as you slow down. Flaps in steps below {Vfe}.",
     "At the target speed: add power to hold altitude.",
     "Pitch controls airspeed, power controls altitude.",
     "Lots of right rudder. Keep the ball centered.",
@@ -117,11 +118,11 @@ export const FLOWS: Flow[] = [
     "Hold right rudder as the nose comes up and the speed drops.",
     "At the stall: lower the nose to reduce angle of attack.",
     "Level the wings with coordinated aileron and rudder.",
-    "Climb at Vy without a second stall.",
+    "Climb at {Vy} without a second stall.",
   ] },
   { id: "steep-turn", name: "Steep turn", group: "Maneuvers", tags: ["steep", "steep turn", "steep turns"], steps: [
     "Clearing turns and the pre-maneuver checklist. Note your heading and altitude.",
-    "Set the entry speed per the POH (below maneuvering speed).",
+    "Set the entry speed per the POH (below {Va}).",
     "Roll smoothly to 45° (50° for commercial).",
     "Past 30°: add back pressure and a touch of power.",
     "Hold the bank and the horizon picture on the cowling. Watch altitude.",
@@ -138,7 +139,7 @@ export const FLOWS: Flow[] = [
     "Exit on the downwind heading you entered on.",
   ] },
   { id: "engine-failure", name: "Engine failure in flight", group: "Emergencies", tags: ["emergency", "emergencies", "engine", "forced", "glide"], steps: [
-    "A: Airspeed. Pitch for best glide, trim.",
+    "A: Airspeed. Pitch for {glide}, trim.",
     "B: Best place to land. Pick a field you can easily reach, into the wind if you can.",
     "C: Checklist. Fuel selector, mixture rich, carb heat, mags, primer: restart attempt.",
     "D: Declare. 7700, 121.5 or the frequency you're on. \"Mayday, mayday, mayday.\"",
@@ -147,7 +148,7 @@ export const FLOWS: Flow[] = [
     "Doors unlatched, belts tight, touch down as slowly as possible.",
   ] },
   { id: "engine-failure-takeoff", name: "Engine failure after takeoff", group: "Emergencies", tags: ["emergency", "emergencies", "engine", "takeoff"], steps: [
-    "Lower the nose immediately to best glide.",
+    "Lower the nose immediately to {glide}.",
     "Below the altitude you briefed: land mostly straight ahead. Small turns only.",
     "Fuel, mixture, mags off; master off when flaps are set.",
     "Touch down as slowly as possible, under control.",

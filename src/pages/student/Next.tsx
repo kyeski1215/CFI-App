@@ -12,6 +12,7 @@ import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
 import { ratingsForGoal } from "../../lib/library";
+import { resolveFlows, runsSince } from "../../lib/chairfly";
 import { flowsFor } from "../../data/flows";
 import { useMemo } from "react";
 
@@ -133,15 +134,21 @@ function NextBody({ c }: { c: StudentCard }) {
 /** Flows to chair fly for the next lesson. */
 function ChairFlyCard({ c }: { c: StudentCard }) {
   const me = useStudentBase();
+  const { act } = useActivity(c);
+  const flows = resolveFlows(c.chair?.flows);
+  const byId = new Map(flows.map((f) => [f.id, f]));
+  const todo = (c.chair?.assigned ?? []).filter((a) => byId.has(a.flow) && !runsSince(act.flownLog, a.flow, a.date));
   const b = c.briefing;
-  const flows = b ? flowsFor([b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" "), 2) : [];
+  const next = b ? flowsFor([b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" "), 2).map((f) => byId.get(f.id)).filter(Boolean) as typeof flows : [];
+  const instr = c.instructor?.split(" ")[0] || "your instructor";
+  const rows = [...todo.map((a) => ({ f: byId.get(a.flow)!, sub: a.note ? (c.instructor ? `${instr}: “${a.note}”` : `“${a.note}”`) : `Assigned by ${instr}` })), ...next.filter((f) => !todo.some((a) => a.flow === f.id)).map((f) => ({ f, sub: `${f.steps.length} steps · for your next lesson` }))].slice(0, 3);
   return (
     <section className="card">
-      <div className="row"><h3>Chair fly</h3><span className="spacer" /><Link className="small" to={me + "/chairfly"}>All flows</Link></div>
-      {flows.length ? flows.map((f) => (
+      <div className="row"><h3>Chair fly</h3><span className="spacer" />{todo.length > 0 && <span className="pill p-warn">{todo.length} assigned</span>}<Link className="small" to={me + "/chairfly"}>All flows</Link></div>
+      {rows.length ? rows.map(({ f, sub }) => (
         <Link key={f.id} className="todayrow" to={me + "/chairfly/" + f.id}>
           <span className="tr-ic" aria-hidden="true">✈</span>
-          <span><b>{f.name}</b><small>{f.steps.length} steps · say each one out loud</small></span>
+          <span><b>{f.name}</b><small className="clamp1">{sub}</small></span>
         </Link>
       )) : <div className="small muted">Step-by-step flows to run through at home before you fly.</div>}
     </section>

@@ -15,6 +15,9 @@ export interface SchoolPack {
   examinerNames?: Record<string, string>; // shared with members only if the owner turns it on
   edits?: Record<string, unknown>; // the owner's syllabus wording edits
   courseEdits?: Record<string, import("../data/videoOutline").CourseEdits>; // the owner's added course sections/topics
+  flowEdits?: Record<string, import("./chairfly").FlowEdit>; // the owner's chair-fly edits
+  customFlows?: import("../data/flows").Flow[];
+  flowPlace?: import("./chairfly").FlowPlace;
 }
 
 const KEY = "cfi.v1.pack";
