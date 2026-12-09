@@ -179,6 +179,7 @@ export const PRACTICE: Record<string, string[]> = {
 export interface CourseEdits {
   sections?: { key: string; name: string }[];
   topics?: Record<string, { key: string; name: string }[]>; // section key → added topics
+  hidden?: string[]; // built-in topics (or sections) removed from this course
 }
 /** The built-in outline with additions merged in: added topics go at the end of their section, added sections at the end. */
 export function outlineWith(rating: string, ...edits: (CourseEdits | undefined)[]): Outline | undefined {
@@ -192,5 +193,7 @@ export function outlineWith(rating: string, ...edits: (CourseEdits | undefined)[
       const sec = secs.find((x) => x.key === sk);
       if (sec) for (const t of ts) if (!sec.topics.some((x) => x.key === t.key)) sec.topics.push(t);
     }
-  return { rating, sections: secs };
+  const hidden = new Set(edits.flatMap((e) => e?.hidden ?? []));
+  if (!hidden.size) return { rating, sections: secs };
+  return { rating, sections: secs.filter((s) => !hidden.has(s.key)).map((s) => ({ ...s, topics: s.topics.filter((t) => !hidden.has(t.key)) })) };
 }

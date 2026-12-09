@@ -51,7 +51,8 @@ function mergeEdits(list: (import("../data/videoOutline").CourseEdits | undefine
   const sections = list.flatMap((e) => e?.sections ?? []);
   const topics: Record<string, { key: string; name: string }[]> = {};
   for (const e of list) for (const [k, v] of Object.entries(e?.topics ?? {})) topics[k] = [...(topics[k] ?? []), ...v];
-  return sections.length || Object.keys(topics).length ? { sections, topics } : undefined;
+  const hidden = list.flatMap((e) => e?.hidden ?? []);
+  return sections.length || Object.keys(topics).length || hidden.length ? { sections, topics, hidden } : undefined;
 }
 
 /** A stable id for a lesson-log entry, the same on the instructor's and the student's device. */

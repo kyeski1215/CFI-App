@@ -7,7 +7,7 @@ import { create, put, remove, useCollection } from "../lib/store";
 import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
 import { OUTLINE_RATINGS, outlineWith, type CourseEdits, type OutlineTopic } from "../data/videoOutline";
-import { addSection, addTopic, isMine, myOutline, removeCustom, renameCustom } from "../lib/courseEdits";
+import { addSection, addTopic, hideKey, isMine, myOutline, removeCustom, removedFor, renameCustom, unhideKey } from "../lib/courseEdits";
 import { useProfile } from "../lib/profile";
 import { useDragOrder } from "../lib/useDragOrder";
 import { Bar } from "../components/ui";
@@ -265,6 +265,7 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
     return choices[0] ?? "Private";
   });
   const [adding, setAdding] = useState<{ topic: OutlineTopic; section: string; item?: Item } | null>(null);
+  const [removing, setRemoving] = useState<{ kind: "topic" | "section"; key: string; name: string; vids: number } | null>(null);
   const [naming, setNaming] = useState<{ kind: "section" | "topic"; sectionKey?: string; key?: string; name?: string } | null>(null);
   const outlineOf = (r: string) => (editable ? myOutline(r) : outlineWith(r, edits));
   const pick = (r: string) => { setRating(r); try { localStorage.setItem("cfi.v1.courserating", r); } catch { /* private mode */ } };
@@ -305,9 +306,11 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
           <details key={sec.key} className="fold coursesec">
             <summary><span className="ft">{sec.name}</span><span className="mono small muted">{reviewVids.length ? "↻ " : ""}{n}/{sec.topics.length}</span></summary>
             <div className="fb">
-              {editable && isMine(rating, sec.key) && (
+              {editable && (isMine(rating, sec.key) ? (
                 <div className="row small"><span className="muted">Your section</span><span className="spacer" /><button type="button" className="linkbtn small" onClick={() => setNaming({ kind: "section", key: sec.key, name: sec.name })}>Rename or remove</button></div>
-              )}
+              ) : (
+                <div className="row small"><span className="spacer" /><button type="button" className="linkbtn small muted" onClick={() => setRemoving({ kind: "section", key: sec.key, name: sec.name, vids: n })}>Remove section</button></div>
+              ))}
               {shown.map((t, ti) => {
                 const vids = bySlot.get(t.key) ?? [];
                 return (
@@ -315,7 +318,7 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
                     <div className="ctopic-h">
                       <span className="ctopic-n">{ti + 1}</span>
                       <span className="ctopic-t">{t.name}</span>
-                      {editable && isMine(rating, t.key) && <button type="button" className="linkbtn small muted" aria-label={`Rename or remove ${t.name}`} onClick={() => setNaming({ kind: "topic", key: t.key, name: t.name })}>✎</button>}
+                      {editable && <button type="button" className="linkbtn small muted" aria-label={`Edit or remove ${t.name}`} onClick={() => (isMine(rating, t.key) ? setNaming({ kind: "topic", key: t.key, name: t.name }) : setRemoving({ kind: "topic", key: t.key, name: t.name, vids: vids.length }))}>✎</button>}
                       {editable && <button type="button" className="linkbtn small" onClick={() => setAdding({ topic: t, section: sec.name })}>{vids.length ? "+ Another" : "+ Add"}</button>}
                     </div>
                     <VidList vids={vids} editable={editable} onEdit={(v) => setAdding({ topic: t, section: sec.name, item: v })} />
@@ -339,6 +342,22 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
       })}
       {editable && <button type="button" className="btn addsec" onClick={() => setNaming({ kind: "section" })}>+ Add a section</button>}
       {naming && <NameSheet rating={rating} {...naming} onClose={() => setNaming(null)} />}
+      {removing && (
+        <Modal title={`Remove ${removing.kind}?`} onClose={() => setRemoving(null)}>
+          <div className="small"><b>{removing.name}</b> comes out of your {rating} course and your students'.{removing.vids ? ` Its ${removing.vids} video${removing.vids === 1 ? "" : "s"} stay under All videos & links.` : ""} You can put it back from the bottom of the course.</div>
+          <div className="row"><span className="spacer" /><button className="btn" onClick={() => setRemoving(null)}>Cancel</button><button className="btn danger" onClick={() => { hideKey(rating, removing.key); setRemoving(null); }}>Remove</button></div>
+        </Modal>
+      )}
+      {editable && removedFor(rating).length > 0 && (
+        <details className="fold removedlist">
+          <summary><span className="ft small">Removed from this course · {removedFor(rating).length}</span></summary>
+          <div className="fb">
+            {removedFor(rating).map((x) => (
+              <div key={x.key} className="row small"><span>{x.name}{x.section ? <span className="muted"> · {x.section}</span> : <span className="muted"> · section</span>}</span><span className="spacer" /><button type="button" className="linkbtn small" onClick={() => unhideKey(rating, x.key)}>Put back</button></div>
+            ))}
+          </div>
+        </details>
+      )}
       <VideoDisclaimer />
       {adding && <SlotVideo topic={adding.topic} section={adding.section} rating={rating} item={adding.item} onClose={() => setAdding(null)} />}
     </div>
