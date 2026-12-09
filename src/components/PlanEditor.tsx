@@ -15,7 +15,7 @@ const FLIGHT: Field[] = [
   { k: "steps", label: "Steps", kind: "list", hint: "One per line" },
   { k: "profile", label: "Profile", kind: "list", hint: "One per line" },
   { k: "hood", label: "Hood", kind: "text" },
-  { k: "homework", label: "Homework", kind: "list", hint: "One per line. Mention a module like G3 and students get its flashcards." },
+  { k: "homework", label: "Homework", kind: "list", hint: "One per line." },
   { k: "note", label: "Note", kind: "long" },
   { k: "cfiNote", label: "CFI note", kind: "long" },
 ];
@@ -23,8 +23,7 @@ const GROUND: Field[] = [
   { k: "name", label: "Module name", kind: "text" },
   { k: "due", label: "Due", kind: "text" },
   { k: "covers", label: "Covers", kind: "list", hint: "One topic per line" },
-  { k: "oralCheck", label: "Oral check questions", kind: "list", hint: "One question per line. Students study these as flashcards." },
-  { k: "oralAnswers", label: "Oral check answers", kind: "list", hint: "One short answer per line, in the same order as the questions. Students see it on the back of the flashcard." },
+  { k: "oralCheck", label: "Oral check questions", kind: "list", hint: "One question per line. They become the oral check on the ground lesson checklist." },
   { k: "sources", label: "Sources", kind: "list", hint: "One per line. Students see these as reading." },
 ];
 

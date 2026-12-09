@@ -12,7 +12,6 @@ import ResetPrompt from "./components/ResetPrompt";
 const MyTraining = lazy(() => import("./pages/MyTraining"));
 const StudentNext = lazy(() => import("./pages/student/Next"));
 const StudentReview = lazy(() => import("./pages/student/Review"));
-const StudentStudy = lazy(() => import("./pages/student/Study"));
 const StudentProgress = lazy(() => import("./pages/student/Progress"));
 const StudentLearn = lazy(() => import("./pages/student/Learn"));
 const StudentChairFly = lazy(() => import("./pages/student/ChairFly"));
@@ -100,8 +99,7 @@ export default function App() {
           <Route path="/resources" element={<Resources />} />
           <Route path="/me" element={studentMode ? <StudentNext /> : <MyTraining />} />
           <Route path="/me/review" element={<StudentReview />} />
-          <Route path="/me/study" element={<StudentStudy />} />
-          <Route path="/me/study/:deck" element={<StudentStudy />} />
+          <Route path="/me/study/*" element={<Navigate to="/me/learn" replace />} />
           <Route path="/me/progress" element={<StudentProgress />} />
           <Route path="/me/learn" element={<StudentLearn />} />
           <Route path="/me/chairfly" element={<StudentChairFly />} />

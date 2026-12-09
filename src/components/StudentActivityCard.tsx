@@ -4,8 +4,6 @@ import { useStudentActivity } from "../lib/activity";
 import { buildBriefing } from "../lib/briefing";
 import { logKey, type StudentCard } from "../lib/card";
 import { put, fmtDate, todayStr } from "../lib/store";
-import { pplEdits } from "../lib/ppl";
-import { deckStats, studiedThisWeek, syllabusDecks } from "../lib/study";
 import type { Student } from "../lib/types";
 import { prepItems } from "../pages/student/Next";
 import { IconChip } from "./ui";
@@ -36,7 +34,6 @@ function Body({ s, act, updated }: { s: Student; act: NonNullable<ReturnType<typ
   const prepDone = prep.filter((p) => act.prep?.[p.key]);
   const lastDebrief = [...(s.log ?? [])].filter((e) => e.date && (e.text || e.ratings)).sort((x, y) => y.date.localeCompare(x.date))[0];
   const readIt = lastDebrief ? act.reviewed?.[logKey(lastDebrief)] : undefined;
-  const week = studiedThisWeek(act);
   // The same flags the student sees under Work on: newest per skill, keyed by lesson date and skill.
   const flagKeys: string[] = [];
   const seenSkill = new Set<string>();
@@ -45,8 +42,7 @@ function Body({ s, act, updated }: { s: Student; act: NonNullable<ReturnType<typ
     for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !seenSkill.has(k)) { seenSkill.add(k); flagKeys.push(`flag:${e.date}|${k}`); }
   }
   const flagDone = flagKeys.filter((k) => act.reviewed?.[k]).length;
-  const decks = syllabusDecks(s.goal, pplEdits()).map((d) => ({ d, st: deckStats(d, act) })).filter((x) => x.st.seen > 0);
-  const weakest = decks.sort((x, y) => x.st.mastered / x.st.total - y.st.mastered / y.st.total)[0];
+  const watched = Object.keys(act.watched ?? {}).length;
   const reply = (id: string, text: string, inPerson = false) => put("students", { ...s, qReplies: { ...replies, [id]: { text, at: todayStr(), inPerson } } });
 
   return (
@@ -60,8 +56,7 @@ function Body({ s, act, updated }: { s: Student; act: NonNullable<ReturnType<typ
         <div className="kvlist">
           {lastDebrief && <div><span>Read your last debrief ({lastDebrief.lesson || fmtDate(lastDebrief.date)})</span><b className={readIt ? "good" : "muted"}>{readIt ? "Yes · " + fmtDate(readIt) : "Not yet"}</b></div>}
           {flagKeys.length > 0 && <div><span>Flagged items reviewed</span><b className={flagDone === flagKeys.length ? "good" : "muted"}>{flagDone} of {flagKeys.length}</b></div>}
-          <div><span>Study cards this week</span><b>{week}</b></div>
-          {weakest && <div><span>Weakest topic so far</span><b className="warn">{weakest.d.code} {weakest.d.title} · {Math.round((weakest.st.mastered / weakest.st.total) * 100)}%</b></div>}
+          <div><span>Course videos & articles watched</span><b>{watched}</b></div>
         </div>
         {answered.length > 0 && <div className="small muted">Answered: {answered.map((q) => `“${q.text.slice(0, 50)}${q.text.length > 50 ? "…" : ""}”`).join(" · ")}</div>}
         <div className="small muted">Last active {fmtDate(updated.slice(0, 10))}</div>

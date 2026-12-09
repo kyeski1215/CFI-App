@@ -6,36 +6,29 @@ import { Avatar } from "../../components/ui";
 import { togglePrep, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 
-import { nextLessonModules, syllabusDecks } from "../../lib/study";
 import { MODULE_RE } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
 import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
-import { todayStr } from "../../lib/store";
 import { ratingsForGoal } from "../../lib/library";
 import { flowsFor } from "../../data/flows";
-import { todayCards, useDecks } from "./Study";
 import { useMemo } from "react";
 
 type Prep = { key: string; title: string; sub?: string; kind: "Read" | "Study" | "Watch" | "Do" | "Quiz"; href?: string; to?: string };
 
 /** The "Get ready" checklist for the next lesson, built from the briefing your instructor shares. */
-export function prepItems(c: StudentCard, me = "/me"): Prep[] {
+export function prepItems(c: StudentCard, _me = "/me"): Prep[] {
   const b = c.briefing;
   if (!b) return [];
   const base = b.key ?? b.title;
   const out: Prep[] = [{ key: `${base}|plan`, title: "Read the lesson plan", sub: "Objective, brief and the Done when standard", kind: "Read" }];
-  (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first", kind: "Study", to: me + "/study/syl-" + (g.code === "Regs" ? "SOLO-REGS" : g.code) }));
+  (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first", kind: "Study" }));
   b.extras.hw.forEach(([t, txt], i) => {
     const m = t === "Study" ? txt.match(MODULE_RE) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
-    out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module · tap for its flashcards" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read", to: m ? me + "/study/syl-" + m[1] : undefined });
+    out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read" });
   });
   b.extras.items.forEach((v, i) => out.push({ key: `${base}|v:${i}`, title: v.title, sub: /youtu/.test(v.url) ? "Video" : "Link", kind: "Watch", href: v.url }));
-  const mods = nextLessonModules(c);
-  const decks = syllabusDecks(c.goal, c.oralEdits).filter((d) => mods.includes(d.id.slice(4)));
-  const qs = decks.reduce((n, d) => n + d.cards.length, 0);
-  if (qs) out.push({ key: `${base}|quiz`, title: "Oral check questions", sub: `${qs} questions · ${decks.map((d) => d.code).join(", ")}`, kind: "Quiz", to: me + "/study/next" });
   return out;
 }
 
@@ -82,7 +75,7 @@ function NextBody({ c }: { c: StudentCard }) {
         <div className="card small">{instructorName(c)} hasn't set your next lesson yet.</div>
       )}
 
-      <TodayCard c={c} />
+      <CourseCard c={c} />
 
       {items.length > 0 && (
         <section className="card prepcard">
@@ -123,7 +116,6 @@ function NextBody({ c }: { c: StudentCard }) {
         </div>
       )}
 
-      <CourseCard c={c} />
       <ChairFlyCard c={c} />
 
       {workOn.length > 0 && (
@@ -135,48 +127,6 @@ function NextBody({ c }: { c: StudentCard }) {
 
       {asking && b && <AskSheet card={c} ctx={`Next lesson: ${b.title}`} onClose={() => setAsking(false)} />}
     </>
-  );
-}
-
-/** The 10-minute session: one video from the course and a short set of flashcards, plus the streak. */
-function TodayCard({ c }: { c: StudentCard }) {
-  const me = useStudentBase();
-  const { act, update } = useActivity(c);
-  const { all, next } = useDecks(c);
-  const items = useCourseItems(c);
-  const course = useMemo(() => courseFor(c, items), [c, items]);
-  const cards = todayCards(all, next, act);
-  const vid = nextUnwatched(course, act.watched);
-  const done = !!act.daily?.[todayStr()];
-  const n = streak(act);
-  if (!cards.length && !vid) return null;
-  return (
-    <section className="card todaycard">
-      <div className="row">
-        <h3>Today's 10 minutes</h3>
-        <span className="spacer" />
-        {n > 0 && <span className="streak" title="Days in a row">🔥 {n}</span>}
-      </div>
-      {done ? (
-        <div className="small">Done for today ✓ Come back tomorrow to keep your streak going.</div>
-      ) : (
-        <>
-          {vid && (
-            <a className="todayrow" href={vid.item.url} target="_blank" rel="noreferrer" onClick={() => update(markWatched(vid.item.url))}>
-              <span className="tr-ic" aria-hidden="true">{isYoutube(vid.item.url) ? "▶" : "📄"}</span>
-              <span><b>{vid.topic.name}</b><small>{vid.section.name} · {isYoutube(vid.item.url) ? "watch" : "read"}</small></span>
-            </a>
-          )}
-          {cards.length > 0 && (
-            <Link className="todayrow" to={me + "/study/today"}>
-              <span className="tr-ic" aria-hidden="true">🂠</span>
-              <span><b>{cards.length} flashcards</b><small>Due today and for your next lesson</small></span>
-            </Link>
-          )}
-          {cards.length > 0 && <Link className="btn primary" to={me + "/study/today"}>Start</Link>}
-        </>
-      )}
-    </section>
   );
 }
 
@@ -201,7 +151,7 @@ function ChairFlyCard({ c }: { c: StudentCard }) {
 /** Where they are in their video course, one tap from the Course tab. */
 function CourseCard({ c }: { c: StudentCard }) {
   const me = useStudentBase();
-  const { act } = useActivity(c);
+  const { act, update } = useActivity(c);
   const items = useCourseItems(c);
   // Their own course, or the first one it builds on that has videos (a commercial student's may all be in Private).
   const course = useMemo(() => {
@@ -215,11 +165,23 @@ function CourseCard({ c }: { c: StudentCard }) {
   if (!course || !all.length) return null;
   const seen = all.filter((i) => act.watched?.[i.url]).length;
   const up = nextUnwatched(course, act.watched);
+  const n = streak(act);
   return (
-    <Link className="card coursecard" to={me + "/learn"}>
-      <div className="row"><h3>{course.rating} course</h3><span className="spacer" /><span className="small muted">{seen} of {all.length} watched</span></div>
+    <section className="card coursecard">
+      <div className="row">
+        <h3>{course.rating} course</h3>
+        <span className="spacer" />
+        {n > 0 && <span className="streak" title="Days in a row">🔥 {n}</span>}
+        <span className="small muted">{seen} of {all.length} watched</span>
+      </div>
       <div className="cc-bar"><i style={{ width: (seen / all.length) * 100 + "%" }} /></div>
-      <span className="small">{up ? <>Up next: <b>{up.topic.name}</b> · {up.section.name}</> : "All watched ✓ Keep practicing the flashcards."}</span>
-    </Link>
+      {up ? (
+        <a className="todayrow" href={up.item.url} target="_blank" rel="noreferrer" onClick={() => update(markWatched(up.item.url))}>
+          <span className="tr-ic" aria-hidden="true">{isYoutube(up.item.url) ? "▶" : "📄"}</span>
+          <span><b>Up next: {up.topic.name}</b><small>{up.section.name} · {isYoutube(up.item.url) ? "watch" : "read"}</small></span>
+        </a>
+      ) : <div className="small">All watched ✓ Go back to anything you want to review in the Course tab.</div>}
+      <Link className="small" to={me + "/learn"}>Open the course</Link>
+    </section>
   );
 }

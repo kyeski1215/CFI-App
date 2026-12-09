@@ -1,4 +1,4 @@
-// "Preview as student": shows a student's side of the app (Next, Review, Study, Progress) built on your
+// "Preview as student": shows a student's side of the app (Today, Course, Debriefs, Me) built on your
 // device from their record, with their real activity, read-only.
 import { useMemo } from "react";
 import { Link, NavLink, useParams } from "react-router-dom";
@@ -13,7 +13,6 @@ import type { Resource, Ride, Student } from "../../lib/types";
 import Next from "./Next";
 import Progress from "./Progress";
 import Review from "./Review";
-import Study from "./Study";
 import Learn from "./Learn";
 import ChairFly from "./ChairFly";
 
@@ -52,7 +51,7 @@ export default function StudentPreview() {
             <NavLink key={label} to={base + p} end={p === ""} className={({ isActive }) => "chip" + (isActive ? " on" : "")}>{label}</NavLink>
           ))}
         </nav>
-        {tab === "review" ? <Review /> : tab === "study" ? <Study /> : tab === "learn" ? <Learn /> : tab === "chairfly" ? <ChairFly /> : tab === "progress" ? <Progress /> : <Next />}
+        {tab === "review" ? <Review /> : tab === "study" || tab === "learn" ? <Learn /> : tab === "chairfly" ? <ChairFly /> : tab === "progress" ? <Progress /> : <Next />}
       </div>
     </PreviewCtx.Provider>
   );
