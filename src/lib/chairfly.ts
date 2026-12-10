@@ -10,7 +10,7 @@ export type FlowEdit = { name?: string; steps?: string[]; hidden?: boolean };
 export interface FlowSet { edits?: Record<string, FlowEdit>; custom?: Flow[] }
 /** Your home airport, for {home}, {tower}, {tpa} and {rwy} in a flow. */
 export interface FlowPlace { apt?: string; tower?: string; tpa?: string; rwy?: string }
-export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string>; profile?: string; source?: string }
+export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string>; profile?: string; source?: string; fuel?: "carb" | "injected" }
 export interface ChairAssign { id: string; flow: string; note?: string; date: string; lesson?: string }
 
 export const GROUPS: Flow["group"][] = ["Before flight", "Takeoff & landing", "Maneuvers", "Emergencies", "Instrument", "Commercial"];
@@ -56,6 +56,8 @@ const SPEED: Record<string, string> = { Vr: "Vr", Vx: "Vx", Vy: "Vy", Va: "Va", 
 export const PLACEHOLDERS: [string, string][] = [
   ["{Vr} {Vx} {Vy} {Va} {Vfe} {Vso} {glide} {approach}", "the airplane's V-speeds from Aircraft"],
   ["{tail}", "the tail number"],
+  ["{carbheat}", "\"Carb heat\"; a step with it is skipped for fuel-injected airplanes"],
+  ["{restart}", "the restart items (carb heat and primer, or fuel pump and alternate air)"],
   ["{home} {tower} {tpa} {rwy}", "your home airport, tower name, pattern altitude and usual runway"],
 ];
 /** Replace {Vy}, {home}… with the airplane's and airport's numbers; unknown ones read as plain words. */
@@ -66,6 +68,10 @@ export function fill(step: string, plane?: Plane | null, place?: FlowPlace, tail
       const label = k === "glide" ? "best glide" : k === "approach" ? "approach speed" : k;
       return v ? `${label} (${/\d$/.test(v) ? v + " kt" : v})` : label;
     }
+    if (k === "carbheat") return plane?.fuel === "carb" ? "Carb heat" : "Carb heat (if equipped)";
+    if (k === "restart") return plane?.fuel === "injected" ? "Fuel selector to the fullest tank, fuel pump on, mixture rich, alternate air, mags"
+      : plane?.fuel === "carb" ? "Fuel selector, mixture rich, carb heat on, mags, primer in and locked"
+      : "Fuel selector, fuel pump if equipped, mixture rich, carb heat or alternate air, mags";
     if (k === "tail") return tail || plane?.tails[0] || "your tail number";
     if (k === "home") return place?.apt || "the airport";
     if (k === "tower") return place?.tower || (place?.apt ? `${place.apt} Tower` : "Tower");
@@ -132,6 +138,7 @@ export function planesWithProfiles(fleet: Plane[] = []): Plane[] {
       vspeeds: { ...Object.assign({}, ...mine.map((f) => f.vspeeds)), ...p.vspeeds },
       profile: p.id,
       source: p.source,
+      fuel: p.fuel,
     };
   });
   return [...out, ...fleet.filter((f) => !used.has(f))];
@@ -140,5 +147,7 @@ export function planesWithProfiles(fleet: Plane[] = []): Plane[] {
 /** A flow's steps for this airplane: your own edit wins, then the airplane's version, then the general one. */
 export function stepsFor(f: Flow & { stepsEdited?: boolean }, plane?: Plane | null): { steps: string[]; fromPlane: boolean } {
   const own = plane?.profile ? AIRCRAFT_PROFILES.find((p) => p.id === plane.profile)?.steps[f.id] : undefined;
-  return !f.stepsEdited && own ? { steps: own, fromPlane: true } : { steps: f.steps, fromPlane: false };
+  if (!f.stepsEdited && own) return { steps: own, fromPlane: true };
+  // No carb heat in a fuel-injected airplane.
+  return { steps: plane?.fuel === "injected" ? f.steps.filter((s) => !s.includes("{carbheat}")) : f.steps, fromPlane: false };
 }

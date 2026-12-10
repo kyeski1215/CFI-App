@@ -6,6 +6,8 @@ import { packFile } from "../lib/pack";
 
 export interface AircraftProfile {
   id: string;
+  /** Carbureted or fuel-injected: decides carb heat vs fuel pump/alternate air in the general flows. */
+  fuel?: "carb" | "injected";
   name: string;
   /** Tail numbers that mean this profile. */
   tails: string[];

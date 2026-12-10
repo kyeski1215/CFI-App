@@ -33,7 +33,7 @@ export const FLOWS: Flow[] = [
     "Brakes firm, nose into the wind, area behind you clear.",
     "Set run-up RPM per the POH.",
     "Mags: left, both, right, both. Watch the drop and the difference.",
-    "Carb heat (if equipped): check for the RPM drop.",
+    "{carbheat}: check for the RPM drop.",
     "Engine instruments in the green, suction or electronics normal, ammeter charging.",
     "Idle check, then set RPM back to taxi power.",
     "Flight controls free and correct, trim set for takeoff, flaps as needed.",
@@ -60,7 +60,7 @@ export const FLOWS: Flow[] = [
   ] },
   { id: "go-around", name: "Go-around", group: "Takeoff & landing", tags: ["go-around", "go around", "pattern", "landing", "slip"], steps: [
     "Say it: \"Going around.\"",
-    "Full power. Carb heat off if it was on.",
+    "Full power.", "{carbheat} off if it was on.",
     "Pitch for climb: stop the descent first.",
     "Right rudder as the power comes in.",
     "Flaps up in steps once you're climbing (first to the takeoff setting).",
@@ -95,7 +95,7 @@ export const FLOWS: Flow[] = [
   ] },
   { id: "slow-flight", name: "Slow flight", group: "Maneuvers", tags: ["slow flight", "slow-flight", "stall", "stalls"], steps: [
     "Clearing turns and the pre-maneuver checklist. Pick a heading and altitude.",
-    "Carb heat (if equipped), power back.",
+    "{carbheat} on.", "Power back.",
     "Hold altitude as you slow down. Flaps in steps below {Vfe}.",
     "At the target speed: add power to hold altitude.",
     "Pitch controls airspeed, power controls altitude.",
@@ -141,7 +141,7 @@ export const FLOWS: Flow[] = [
   { id: "engine-failure", name: "Engine failure in flight", group: "Emergencies", tags: ["emergency", "emergencies", "engine", "forced", "glide"], steps: [
     "A: Airspeed. Pitch for {glide}, trim.",
     "B: Best place to land. Pick a field you can easily reach, into the wind if you can.",
-    "C: Checklist. Fuel selector, mixture rich, carb heat, mags, primer: restart attempt.",
+    "C: Checklist. {restart}: restart attempt.",
     "D: Declare. 7700, 121.5 or the frequency you're on. \"Mayday, mayday, mayday.\"",
     "Fly a normal-looking pattern to the field.",
     "Before landing: fuel off, mixture cutoff, mags off, master off once flaps are set.",
@@ -155,7 +155,7 @@ export const FLOWS: Flow[] = [
     "Above the briefed altitude: troubleshoot, and turn back only if you briefed it and have the height.",
   ] },
   { id: "emergency-descent", name: "Emergency descent", group: "Emergencies", tags: ["emergency descent", "fire", "emergencies"], steps: [
-    "Throttle to idle, carb heat if equipped.",
+    "Throttle to idle.", "{carbheat} on.",
     "Roll into a 30 to 45° bank to keep positive load and see below.",
     "Flaps and speed per the POH (often approach flaps, Vfe).",
     "Lower the nose to hold the speed.",
