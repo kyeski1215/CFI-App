@@ -1,6 +1,7 @@
 // Chair fly: the flows students rehearse at home, your edits to them (and your school pack's), the
 // airplane and airport details that fill them in, and the flows you assign from a debrief.
 import { FLOWS, type Flow } from "../data/flows";
+import { AIRCRAFT_PROFILES, profileFor } from "../data/aircraftProfiles";
 import { activePack } from "./pack";
 import { getProfile, saveProfile } from "./profile";
 import { all, newId, type BaseRec } from "./store";
@@ -9,7 +10,7 @@ export type FlowEdit = { name?: string; steps?: string[]; hidden?: boolean };
 export interface FlowSet { edits?: Record<string, FlowEdit>; custom?: Flow[] }
 /** Your home airport, for {home}, {tower}, {tpa} and {rwy} in a flow. */
 export interface FlowPlace { apt?: string; tower?: string; tpa?: string; rwy?: string }
-export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string> }
+export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string>; profile?: string; source?: string }
 export interface ChairAssign { id: string; flow: string; note?: string; date: string; lesson?: string }
 
 export const GROUPS: Flow["group"][] = ["Before flight", "Takeoff & landing", "Maneuvers", "Emergencies", "Instrument", "Commercial"];
@@ -26,10 +27,10 @@ export function myFlowSet(): FlowSet {
 export const myPlace = (): FlowPlace => ({ ...(activePack()?.flowPlace ?? {}), ...(getProfile()?.flowPlace ?? {}) });
 
 /** All flows with edits applied (hidden ones left out unless asked for). */
-export function resolveFlows(set?: FlowSet, withHidden = false): (Flow & { custom?: boolean; edited?: boolean; hidden?: boolean })[] {
+export function resolveFlows(set?: FlowSet, withHidden = false): (Flow & { custom?: boolean; edited?: boolean; stepsEdited?: boolean; hidden?: boolean })[] {
   const out = [...FLOWS, ...(set?.custom ?? []).map((f) => ({ ...f, custom: true }))].map((f) => {
     const e = set?.edits?.[f.id];
-    return e ? { ...f, name: e.name || f.name, steps: e.steps?.length ? e.steps : f.steps, edited: !!(e.name || e.steps?.length), hidden: !!e.hidden } : f;
+    return e ? { ...f, name: e.name || f.name, steps: e.steps?.length ? e.steps : f.steps, edited: !!(e.name || e.steps?.length), stepsEdited: !!e.steps?.length, hidden: !!e.hidden } : f;
   });
   return withHidden ? out : out.filter((f) => !("hidden" in f && f.hidden));
 }
@@ -110,5 +111,34 @@ export function myPlanes(): Plane[] {
 /** The airplane a student most likely flies: one whose tail they flew last, or whose name matches their aircraft. */
 export function guessPlane(planes: Plane[], lastTail?: string, aircraft?: string) {
   const t = (lastTail ?? "").toUpperCase();
-  return planes.find((p) => t && p.tails.includes(t)) ?? planes.find((p) => aircraft && p.name.toLowerCase().includes(aircraft.toLowerCase())) ?? planes[0] ?? null;
+  const a = (aircraft ?? "").toLowerCase();
+  return planes.find((p) => t && p.tails.includes(t))
+    ?? planes.find((p) => a && (p.name.toLowerCase().includes(a) || (p.profile && profileFor(aircraft)?.id === p.profile)))
+    ?? planes.find((p) => !p.profile) ?? null;
+}
+
+/**
+ * The airplanes a student can pick: one per built-in airplane profile (its speeds and its own version of the
+ * flows, from its checklist and POH), merged with your aircraft that match it, plus any other aircraft you have.
+ */
+export function planesWithProfiles(fleet: Plane[] = []): Plane[] {
+  const used = new Set<Plane>();
+  const out: Plane[] = AIRCRAFT_PROFILES.map((p) => {
+    const mine = fleet.filter((f) => profileFor(f.name, f.tails)?.id === p.id);
+    mine.forEach((f) => used.add(f));
+    return {
+      name: p.name,
+      tails: [...new Set([...p.tails, ...mine.flatMap((f) => f.tails)])],
+      vspeeds: { ...Object.assign({}, ...mine.map((f) => f.vspeeds)), ...p.vspeeds },
+      profile: p.id,
+      source: p.source,
+    };
+  });
+  return [...out, ...fleet.filter((f) => !used.has(f))];
+}
+
+/** A flow's steps for this airplane: your own edit wins, then the airplane's version, then the general one. */
+export function stepsFor(f: Flow & { stepsEdited?: boolean }, plane?: Plane | null): { steps: string[]; fromPlane: boolean } {
+  const own = plane?.profile ? AIRCRAFT_PROFILES.find((p) => p.id === plane.profile)?.steps[f.id] : undefined;
+  return !f.stepsEdited && own ? { steps: own, fromPlane: true } : { steps: f.steps, fromPlane: false };
 }

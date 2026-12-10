@@ -4,7 +4,8 @@
 import { useMemo, useState } from "react";
 import type { Flow } from "../data/flows";
 import { FLOWS } from "../data/flows";
-import { editFlow, fill, GROUPS, guessPlane, myFlowSet, myPlace, myPlanes, newFlowId, PLACEHOLDERS, removeCustomFlow, resolveFlows, saveCustomFlow } from "../lib/chairfly";
+import { AIRCRAFT_PROFILES } from "../data/aircraftProfiles";
+import { editFlow, fill, GROUPS, myFlowSet, planesWithProfiles, stepsFor, myPlace, myPlanes, newFlowId, PLACEHOLDERS, removeCustomFlow, resolveFlows, saveCustomFlow } from "../lib/chairfly";
 import { getProfile, saveProfile, useProfile } from "../lib/profile";
 import InfoTip from "./InfoTip";
 import { Modal, useToast } from "./ui";
@@ -40,7 +41,7 @@ export default function FlowEditor() {
               <button key={f.id} type="button" className={"flowrow" + (f.hidden ? " done" : "")} onClick={() => setOpen(f)}>
                 <span>
                   <b>{f.name}</b>
-                  <small>{f.steps.length} steps{f.custom ? (mineCustom.has(f.id) ? " · yours" : " · school") : ""}{!f.custom && mineEdits[f.id]?.steps ? " · edited" : !f.custom && f.edited ? " · school edit" : ""}{f.hidden ? " · hidden from students" : ""}</small>
+                  <small>{f.steps.length} steps{f.custom ? (mineCustom.has(f.id) ? " · yours" : " · school") : ""}{!f.custom && mineEdits[f.id]?.steps ? " · edited" : !f.custom && f.edited ? " · school edit" : ""}{!f.custom && !f.stepsEdited && AIRCRAFT_PROFILES.some((p) => p.steps[f.id]) ? " · per-airplane" : ""}{f.hidden ? " · hidden from students" : ""}</small>
                 </span>
                 <span className="chev" aria-hidden="true">›</span>
               </button>
@@ -82,8 +83,12 @@ function EditFlow({ f, mine, onClose }: { f: Row | null; mine: boolean; onClose:
   const [steps, setSteps] = useState((f?.steps ?? []).join("\n"));
   const [tags, setTags] = useState((f?.tags ?? []).join(", "));
   const list = steps.split("\n").map((x) => x.trim()).filter(Boolean);
-  const planes = myPlanes();
-  const plane = guessPlane(planes);
+  const planes = planesWithProfiles(myPlanes());
+  const [planeName, setPlaneName] = useState(planes[0]?.name ?? "");
+  const plane = planes.find((p) => p.name === planeName) ?? null;
+  const versions = original ? AIRCRAFT_PROFILES.filter((p) => p.steps[original.id]).map((p) => p.name) : [];
+  const changed = !!original && list.join("\n") !== original.steps.join("\n");
+  const shown = original && !changed ? stepsFor(original, plane).steps : list;
   const save = () => {
     if (!name.trim() || !list.length) return toast("Give it a name and at least one step");
     if (custom) {
@@ -110,10 +115,21 @@ function EditFlow({ f, mine, onClose }: { f: Row | null; mine: boolean; onClose:
         </label>
         {custom && <label className="f full">Suggest it for lessons mentioning <small className="muted">comma-separated</small><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="departure, towered" /></label>}
       </div>
+      {versions.length > 0 && (
+        <div className="small muted">{changed ? "Your steps replace the airplane versions for every airplane." : `Students flying the ${versions.join(", ")} get that airplane's version (from its checklist and POH). Edit the steps here to use yours for every airplane instead.`}</div>
+      )}
       {list.length > 0 && (
         <details className="fold sub">
-          <summary><span className="ft small">Preview{plane ? ` · ${plane.name}` : ""}</span></summary>
-          <ol className="fb small cf-preview">{list.map((x, i) => <li key={i}>{fill(x, plane, myPlace())}</li>)}</ol>
+          <summary><span className="ft small">Preview</span></summary>
+          <div className="fb">
+            {planes.length > 0 && (
+              <select value={planeName} onChange={(e) => setPlaneName(e.target.value)} aria-label="Preview for airplane">
+                {planes.map((p) => <option key={p.name}>{p.name}</option>)}
+                <option value="">General (no airplane)</option>
+              </select>
+            )}
+            <ol className="small cf-preview">{shown.map((x, i) => <li key={i}>{fill(x, plane, myPlace())}</li>)}</ol>
+          </div>
         </details>
       )}
       <div className="row">

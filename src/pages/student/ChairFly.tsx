@@ -7,7 +7,7 @@ import { flownThisWeek, markFlown, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 import { useStudentBase } from "../../lib/preview";
 import { fmtDate } from "../../lib/store";
-import { fill, GROUPS, guessPlane, resolveFlows, runsSince, type Plane } from "../../lib/chairfly";
+import { fill, GROUPS, guessPlane, planesWithProfiles, resolveFlows, runsSince, stepsFor, type Plane } from "../../lib/chairfly";
 import { flowsFor, type Flow } from "../../data/flows";
 import { StudentGate } from "./shared";
 
@@ -25,11 +25,12 @@ const groupsFor = (goal: string): Flow["group"][] => {
 };
 
 /** Which airplane's numbers to show: the student's pick on this device, else a good guess. */
+const usePlanes = (c: StudentCard) => useMemo(() => planesWithProfiles(c.chair?.planes), [c]);
 function usePlane(c: StudentCard): [Plane | null, (name: string) => void] {
-  const planes = c.chair?.planes ?? [];
+  const planes = usePlanes(c);
   const key = "cfi.v1.cfplane." + (c._id ?? c.studentEmail);
   const [pick, setPick] = useState<string | null>(() => { try { return localStorage.getItem(key); } catch { return null; } });
-  const plane = planes.find((p) => p.name === pick) ?? guessPlane(planes, c.log.find((e) => e.tail)?.tail, c.aircraft);
+  const plane = pick === "" ? null : planes.find((p) => p.name === pick) ?? guessPlane(planes, c.log.find((e) => e.tail)?.tail, c.aircraft);
   return [plane, (n) => { setPick(n); try { localStorage.setItem(key, n); } catch { /* ignore */ } }];
 }
 
@@ -38,7 +39,7 @@ function List({ c }: { c: StudentCard }) {
   const { act } = useActivity(c);
   const flows = useMemo(() => resolveFlows(c.chair?.flows), [c]);
   const [plane, setPlane] = usePlane(c);
-  const planes = c.chair?.planes ?? [];
+  const planes = usePlanes(c);
   const byId = new Map(flows.map((f) => [f.id, f]));
   const b = c.briefing;
   const nextText = b ? [b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" ").toLowerCase() : "";
@@ -55,7 +56,7 @@ function List({ c }: { c: StudentCard }) {
 
   const Row = ({ f }: { f: Flow }) => (
     <Link to={me + "/chairfly/" + f.id} className="flowrow">
-      <span><b>{f.name}</b><small>{f.steps.length} steps{runs(f.id) ? ` · flown ${runs(f.id)}× · last ${fmtDate(act.flown?.[f.id])}` : ""}</small></span>
+      <span><b>{f.name}</b><small>{stepsFor(f, plane).steps.length} steps{runs(f.id) ? ` · flown ${runs(f.id)}× · last ${fmtDate(act.flown?.[f.id])}` : ""}</small></span>
       <span className="chev" aria-hidden="true">›</span>
     </Link>
   );
@@ -72,6 +73,7 @@ function List({ c }: { c: StudentCard }) {
           <label className="cf-plane"><small>Airplane</small>
             <select value={plane?.name ?? ""} onChange={(e) => setPlane(e.target.value)}>
               {planes.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+              <option value="">General (no airplane)</option>
             </select>
           </label>
         )}
@@ -122,7 +124,8 @@ function Run({ c, id }: { c: StudentCard; id: string }) {
   const f = resolveFlows(c.chair?.flows).find((x) => x.id === id);
   const [i, setI] = useState(0);
   if (!f) return <div className="empty">That flow isn't here. <Link to={me + "/chairfly"}>All flows</Link></div>;
-  const steps = f.steps.map((s) => fill(s, plane, c.chair?.place));
+  const { steps: raw, fromPlane } = stepsFor(f, plane);
+  const steps = raw.map((s) => fill(s, plane, c.chair?.place));
   const done = i >= steps.length;
   const close = () => nav(me + "/chairfly");
   const note = [...(c.chair?.assigned ?? [])].reverse().find((a) => a.flow === id && !runsSince(act.flownLog, id, a.date));
@@ -135,6 +138,7 @@ function Run({ c, id }: { c: StudentCard; id: string }) {
           <div className="row"><Bar value={Math.min(i, steps.length)} total={steps.length} /><b className="small">{Math.min(i + 1, steps.length)} of {steps.length}</b></div>
         </div>
       </div>
+      {i === 0 && plane && <div className="small muted">{fromPlane ? `${plane.name} version, from ${plane.source}` : `Speeds for the ${plane.name}${plane.source ? ` from ${plane.source}` : ""}.`} Your POH and checklist always win.</div>}
       {i === 0 && note?.note && <div className="card cf-brief small"><b>{c.instructor ? `${c.instructor.split(" ")[0]}'s note:` : "Your instructor's note:"}</b> {note.note}</div>}
       {done ? (
         <section className="card donecard">
