@@ -70,4 +70,6 @@ export function removeCustom(rating: string, key: string) {
   const topics = Object.fromEntries(Object.entries(e.topics ?? {}).filter(([k]) => k !== key).map(([k, ts]) => [k, ts.filter((t) => t.key !== key)]));
   save(rating, { ...e, sections: (e.sections ?? []).filter((s) => s.key !== key), topics });
 }
+/** Put your course edits for a rating back to an earlier copy (for Undo). */
+export function restoreCourseEdits(rating: string, snapshot: CourseEdits) { save(rating, snapshot); }
 export { myOutline as outlineForMe };

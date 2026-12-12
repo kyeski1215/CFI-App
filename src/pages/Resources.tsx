@@ -2,13 +2,14 @@ import FlowEditor from "../components/FlowEditor";
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AircraftSection } from "./Aircraft";
-import { Modal } from "../components/ui";
+import { Modal, useToast } from "../components/ui";
+import SwipeRow from "../components/SwipeRow";
 import { RATINGS, fetchYoutubeTitle, hostOf, isLibraryItem, ratingsForGoal, ratingsOf, youtubeId, type LibraryItem } from "../lib/library";
 import { create, put, remove, useCollection } from "../lib/store";
 import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
 import { OUTLINE_RATINGS, outlineWith, type CourseEdits, type OutlineTopic } from "../data/videoOutline";
-import { addSection, addTopic, hideKey, isMine, myOutline, removeCustom, removedFor, renameCustom, unhideKey } from "../lib/courseEdits";
+import { addSection, addTopic, hideKey, isMine, ownCourseEdits, restoreCourseEdits, myOutline, removeCustom, removedFor, renameCustom, unhideKey } from "../lib/courseEdits";
 import { useProfile } from "../lib/profile";
 import { useDragOrder } from "../lib/useDragOrder";
 import { Bar } from "../components/ui";
@@ -270,6 +271,7 @@ function EditItem({ item, defaultRating, topics, onClose }: { item: Item | null;
  */
 function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs: ReactNode; editable?: boolean; ratings?: string[]; edits?: CourseEdits }) {
   useProfile(); // re-render when you add or rename sections and topics
+  const toast = useToast();
   const choices = ratings?.length ? ratings.filter((r) => OUTLINE_RATINGS.includes(r)) : OUTLINE_RATINGS;
   const [rating, setRating] = useState<string>(() => {
     try { const r = localStorage.getItem("cfi.v1.courserating"); if (r && choices.includes(r)) return r; } catch { /* private mode */ }
@@ -324,7 +326,7 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
               ))}
               {shown.map((t, ti) => {
                 const vids = bySlot.get(t.key) ?? [];
-                return (
+                const body = (
                   <div key={t.key} className={"ctopic" + (vids.length ? " has" : "")}>
                     <div className="ctopic-h">
                       <span className="ctopic-n">{ti + 1}</span>
@@ -335,6 +337,14 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
                     <VidList vids={vids} editable={editable} onEdit={(v) => setAdding({ topic: t, section: sec.name, item: v })} />
                   </div>
                 );
+                if (!editable) return body;
+                // Swipe a topic left to remove it, with Undo. Its videos stay under All videos & links.
+                const drop = () => {
+                  const before = ownCourseEdits(rating);
+                  if (isMine(rating, t.key)) removeCustom(rating, t.key); else hideKey(rating, t.key);
+                  toast(`Removed ${t.name}`, { label: "Undo", run: () => restoreCourseEdits(rating, before) });
+                };
+                return <SwipeRow key={t.key} label="Remove" onDelete={drop}>{body}</SwipeRow>;
               })}
               {(editable || reviewVids.length > 0) && (
                 <div className={"ctopic creview" + (reviewVids.length ? " has" : "")}>
