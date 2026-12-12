@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { loadMyCards, useMyCards, useSync } from "../lib/sync";
 import { Avatar, Chevron, Modal, RatingDot, toneFor } from "../components/ui";
 import {
   GOALS,
@@ -82,6 +83,17 @@ export default function Roster() {
     active.reduce<Record<string, number>>((m, s) => ((m[s.goal || "Other"] = (m[s.goal || "Other"] ?? 0) + 1), m), {}),
   ).sort((a, b) => toneOrder(a[0]) - toneOrder(b[0]));
   const label = filter === "Done / hold" ? "Done or on hold" : filter;
+  const { cards, loaded: cardsLoaded } = useMyCards();
+  const sync = useSync();
+  const fresh = students.length === 0 && cards.length === 0 && !!sync.session && cardsLoaded;
+  // A brand-new account with nothing yet: check every 15 s for an instructor adding this email.
+  useEffect(() => {
+    if (!fresh) return;
+    const t = window.setInterval(() => document.visibilityState === "visible" && loadMyCards(), 15_000);
+    return () => window.clearInterval(t);
+  }, [fresh]);
+  if (students.length === 0 && cards.length > 0) return <Navigate to="/me" replace />;
+  if (fresh && !adding) return <Welcome email={sync.session!.user.email ?? ""} onInstructor={() => setAdding(true)} />;
 
   return (
     <div className="page">
@@ -239,5 +251,36 @@ function AddStudent({ onClose }: { onClose: () => void }) {
         <div className="row full"><span className="spacer" /><button className="btn primary">Add</button></div>
       </form>
     </Modal>
+  );
+}
+
+/** First screen for a new account with no students and no training page yet. */
+function Welcome({ email, onInstructor }: { email: string; onInstructor: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="page welcome">
+      <div className="hello">
+        <span className="appmark" aria-hidden="true"><img src="icon.svg" alt="" /></span>
+        <div className="greet"><small>Welcome</small><h1>You're signed in</h1></div>
+      </div>
+      <section className="card">
+        <h3>Student?</h3>
+        <p style={{ margin: 0 }}>Ask your instructor to add this email to your student profile:</p>
+        <div className="welcome-email">
+          <b>{email}</b>
+          <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(email).then(() => setCopied(true), () => {}); }}>{copied ? "Copied" : "Copy"}</button>
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>Your training page shows up here on its own once they do. No need to sign out or refresh.</p>
+        <div className="row"><span className="spinner" aria-hidden="true" /> <span className="small muted">Waiting for your instructor…</span></div>
+      </section>
+      <section className="card">
+        <h3>Instructor?</h3>
+        <p style={{ margin: 0 }}>Add your first student to get started, or import your ForeFlight logbook.</p>
+        <div className="row">
+          <button className="btn primary" onClick={onInstructor}>+ Add a student</button>
+          <Link className="btn" to="/import">Import logbook</Link>
+        </div>
+      </section>
+    </div>
   );
 }

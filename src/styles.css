@@ -1184,3 +1184,8 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .gate-logo { width: 64px; height: 64px; border-radius: 15px; display: block; margin: 0 auto; }
 .gate-foot { margin: 16px 0 0; text-align: center; }
 .gate-card .fields > p { display: none; }
+
+.welcome-email { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--fill); border-radius: 12px; word-break: break-all; }
+.welcome-email b { flex: 1; }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent, #0b7f80); animation: spin 1s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }

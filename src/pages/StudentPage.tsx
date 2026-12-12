@@ -568,7 +568,10 @@ function ProfileEditor({ s, update, onDelete, onDone }: P & { onDelete: () => vo
           <Field s={s} update={update} k="priorHours" label="Prior hours" type="number" />
           <Field s={s} update={update} k="course" label="Course" />
           <Field s={s} update={update} k="contact" label="Phone" type="tel" />
-          <Field s={s} update={update} k="email" label="Email" type="email" />
+          <label className="f">Email
+            {/* Typing an email turns on Student access (unless you've turned it off before), so their page syncs. */}
+            <input type="email" value={s.email ?? ""} onChange={(e) => update({ email: e.target.value, ...(s.shareWithStudent === undefined && e.target.value.includes("@") ? { shareWithStudent: true } : {}) })} />
+          </label>
           <Field s={s} update={update} k="coInstructors" label="Other instructors" full />
           <label className="check full" style={{ borderBottom: 0 }}>
             <input type="checkbox" checked={!!s.guest} onChange={(e) => update({ guest: e.target.checked || undefined })} />
