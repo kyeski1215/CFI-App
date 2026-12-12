@@ -1175,3 +1175,12 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .ca-row small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-preview { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+/* Sign-in screen shown before the app when nobody is signed in */
+.gate { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--bg); }
+.gate-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+.gate-card h1 { margin: 10px 0 2px; font-size: 26px; text-align: center; }
+.gate-card > p.muted { text-align: center; margin: 0 0 18px; }
+.gate-logo { width: 64px; height: 64px; border-radius: 15px; display: block; margin: 0 auto; }
+.gate-foot { margin: 16px 0 0; text-align: center; }
+.gate-card .fields > p { display: none; }

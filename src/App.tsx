@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Icon } from "./components/ui";
-import { useMyCards, useSync } from "./lib/sync";
+import { syncConfigured, useMyCards, useSync } from "./lib/sync";
 import { useCollection } from "./lib/store";
 import { applyUpdate, useUpdateAvailable } from "./lib/updates";
 import Roster from "./pages/Roster";
 import StudentPage from "./pages/StudentPage";
 import ResetPrompt from "./components/ResetPrompt";
+import SignInGate from "./components/SignInGate";
 
 // Less-used pages load on first visit so the app starts faster.
 const MyTraining = lazy(() => import("./pages/MyTraining"));
@@ -63,6 +64,9 @@ export default function App() {
   const home = studentMode ? "/me" : "/students";
   // A new page starts at the top (the browser otherwise keeps the last page's scroll position).
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // Not signed in: the sign-in screen comes first.
+  if (syncConfigured && !sync.ready) return <div className="gate" />;
+  if (syncConfigured && !sync.session) return <SignInGate />;
   return (
     <div className="app">
       <nav className="sidenav" aria-label="Main">

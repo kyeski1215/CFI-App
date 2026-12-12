@@ -33,11 +33,13 @@ export const syncConfigured = !!supabase;
 
 type SyncState = {
   session: Session | null;
+  /** False until the saved sign-in (if any) has been read on startup. */
+  ready: boolean;
   status: "off" | "idle" | "syncing" | "error" | "offline";
   lastSync: number | null;
   error?: string;
 };
-let state: SyncState = { session: null, status: syncConfigured ? "idle" : "off", lastSync: null };
+let state: SyncState = { session: null, ready: !syncConfigured, status: syncConfigured ? "idle" : "off", lastSync: null };
 const subs = new Set<() => void>();
 function set(p: Partial<SyncState>) {
   state = { ...state, ...p };
@@ -139,7 +141,7 @@ export async function syncNow() {
 }
 
 function onSession(session: Session | null) {
-  set({ session });
+  set({ session, ready: true });
   if (!session) return;
   // First sign-in on this device (or a different account): upload everything local.
   if (localStorage.getItem(OWNER_KEY) !== session.user.id) {
@@ -159,7 +161,7 @@ export function initSync() {
   setOnChange(() => scheduleSync());
   if (!supabase) return;
   loadSharedLibrary(); // readable even before sign-in
-  supabase.auth.getSession().then(({ data }) => onSession(data.session));
+  supabase.auth.getSession().then(({ data }) => onSession(data.session), () => set({ ready: true }));
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
       applyPack(null);

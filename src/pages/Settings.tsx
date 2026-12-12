@@ -182,7 +182,7 @@ export default function Settings() {
   );
 }
 
-function SignIn() {
+export function SignIn() {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
