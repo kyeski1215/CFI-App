@@ -1190,3 +1190,28 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent, #0b7f80); animation: spin 1s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .modlist { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.35; }
+
+/* Student Today: one checklist */
+.prepbar { display: block; margin: 2px 0 6px; }
+.tick.num { display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.tick.num.on { background: var(--good); border-color: var(--good); color: #fff; }
+.prep-ic { width: 26px; text-align: center; opacity: .75; font-size: 15px; }
+.flagline { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.flagline > span:nth-child(2) { flex: 1; display: grid; }
+.flagline small { color: var(--muted); }
+.todaylinks { justify-content: center; gap: 6px; margin: 4px 0 8px; }
+.hello .streak { margin-left: auto; font-size: 14px; font-weight: 700; }
+.clamp1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+/* Student Debriefs: newest open, older folded */
+.debrief.folded { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding-top: 12px; padding-bottom: 12px; }
+.debrief.folded > span:nth-child(2) { flex: 1; display: grid; }
+.debrief.folded small { color: var(--muted); }
+.okdot { width: 22px; height: 22px; border-radius: 50%; background: var(--good); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.newtag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent, #0b7f80); margin-right: 8px; vertical-align: 2px; }
+.dflags { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+/* "New" dots on the student tab bar */
+.tabbar a { position: relative; }
+.tabdot { position: absolute; top: 8px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--chrome); }
+.card.flagline { display: flex !important; flex-direction: row !important; align-items: center; text-align: left; }
+.prepbar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.prepbar i { display: block; height: 100%; background: var(--good); border-radius: 3px; }

@@ -8,6 +8,7 @@ import Roster from "./pages/Roster";
 import StudentPage from "./pages/StudentPage";
 import ResetPrompt from "./components/ResetPrompt";
 import SignInGate from "./components/SignInGate";
+import TabDot from "./components/TabDot";
 
 // Less-used pages load on first visit so the app starts faster.
 const MyTraining = lazy(() => import("./pages/MyTraining"));
@@ -126,6 +127,7 @@ export default function App() {
           <NavLink key={n.to} to={n.to} end={n.to === "/me"} className={({ isActive }) => (isActive || (n.to === "/more" && (studentMode ? /^#\/(resources|settings)/ : /^#\/(settings|me|regs)/).test(location.hash)) ? "active" : "")}>
             <n.icon />
             {n.label}
+            {studentMode && <TabDot to={n.to} />}
           </NavLink>
         ))}
       </nav>

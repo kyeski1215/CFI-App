@@ -1,5 +1,5 @@
 // Student side, first tab: get ready for the next lesson.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import BriefingCard from "../../components/BriefingCard";
 import { Avatar } from "../../components/ui";
@@ -8,7 +8,7 @@ import type { StudentCard } from "../../lib/card";
 
 import { MODULE_RE, syllabusGround } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
-import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
+import { AskSheet, StudentGate, firstOf, instructorName, markBriefSeen, openFlags } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
 import { ratingsForGoal } from "../../lib/library";
@@ -37,17 +37,35 @@ export default function Next() {
   return <StudentGate title="Next lesson">{(c) => <NextBody c={c} />}</StudentGate>;
 }
 
+type Todo = Prep & { done: boolean; toggle?: () => void; onOpen?: () => void; icon: string };
+
 function NextBody({ c }: { c: StudentCard }) {
   const me = useStudentBase();
   const { act, update } = useActivity(c);
   const [plan, setPlan] = useState(false);
   const [module, setModule] = useState<Prep | null>(null);
   const [asking, setAsking] = useState(false);
-  const items = prepItems(c, me);
-  const done = items.filter((p) => act.prep?.[p.key]).length;
   const b = c.briefing;
-  const lastWork = c.log.find((e) => e.ratings && Object.values(e.ratings).includes("work"));
-  const workOn = [...(b?.warmup ?? []), ...(lastWork ? Object.entries(lastWork.ratings!).filter(([, r]) => r === "work").map(([k]) => k) : [])].slice(0, 5);
+  const up = useCourseUpNext(c);
+  const fly = useChairTodo(c);
+  // The seen marker for the "new" dot on the Today tab.
+  useEffect(() => { markBriefSeen(c); }, [c]);
+
+  // One list: the lesson plan and ground work, your homework, the next course video, chair-fly flows.
+  const todos: Todo[] = [];
+  for (const p of prepItems(c, me)) {
+    const icon = p.kind === "Watch" ? "▶" : p.module ? "📘" : p.kind === "Do" ? "✓" : "📄";
+    todos.push({ ...p, icon, done: !!act.prep?.[p.key], toggle: () => update(togglePrep(p.key)),
+      onOpen: p.key.endsWith("|plan") ? () => setPlan(true) : p.module ? () => setModule(p) : undefined });
+  }
+  if (up) todos.push({ key: "course:" + up.item.url, title: `Watch: ${up.topic.name}`, sub: `${up.course} course · ${up.section.name}`, kind: "Watch", icon: isYoutube(up.item.url) ? "▶" : "📄",
+    href: up.item.url, done: false, toggle: () => update(markWatched(up.item.url)), onOpen: () => update(markWatched(up.item.url)) });
+  for (const f of fly) todos.push({ key: "fly:" + f.f.id, title: `Chair fly: ${f.f.name}`, sub: f.sub, kind: "Do", icon: "✈", to: me + "/chairfly/" + f.f.id, done: f.done });
+  const done = todos.filter((x) => x.done).length;
+  const ordered = [...todos.filter((x) => !x.done), ...todos.filter((x) => x.done)];
+  const flagsOpen = openFlags(c, act);
+  const n = streak(act);
+
   return (
     <>
       {c.school && (
@@ -59,50 +77,57 @@ function NextBody({ c }: { c: StudentCard }) {
       <div className="hello">
         <Avatar name={c.name} goal={c.goal} size={46} />
         <div className="greet"><small>{[c.goal, c.stage].filter(Boolean).join(" · ")}</small><h1>Hi {firstOf(c.name)}</h1></div>
+        {n > 0 && <span className="streak" title="Days in a row you've studied">🔥 {n}</span>}
       </div>
 
       {b ? (
         <section className="nexthero">
           <div className="nh-k">Your next lesson{b.stage ? ` · ${b.stage}` : ""}</div>
           <div className="nh-t">{b.title}</div>
-          {b.scenario && <div className="nh-s">{b.scenario}</div>}
-          {items.length > 0 && (
-            <div className="nh-p">
-              <span className="nh-bar"><i style={{ width: (done / items.length) * 100 + "%" }} /></span>
-              <b>{done} of {items.length} ready</b>
-            </div>
-          )}
+          {b.scenario && <div className="nh-s clamp1">{b.scenario}</div>}
         </section>
       ) : (
         <div className="card small">{instructorName(c)} hasn't set your next lesson yet.</div>
       )}
 
-      <CourseCard c={c} />
-
-      {items.length > 0 && (
+      {todos.length > 0 && (
         <section className="card prepcard">
-          <h3>Get ready</h3>
-          {items.map((p) => {
-            const on = !!act.prep?.[p.key];
-            const open = () => (p.key.endsWith("|plan") ? setPlan(true) : p.module ? setModule(p) : undefined);
+          <div className="row">
+            <h3>{done === todos.length ? "You're ready ✓" : "Before your next lesson"}</h3>
+            <span className="spacer" />
+            <span className="small muted">{done} of {todos.length} done</span>
+          </div>
+          <span className="nh-bar prepbar"><i style={{ width: (done / todos.length) * 100 + "%" }} /></span>
+          {ordered.map((p, i) => {
+            const label = <><span>{p.title}</span>{p.sub && <small>{p.sub}</small>}</>;
             return (
-              <div key={p.key} className={"preprow" + (on ? " on" : "")}>
-                <button className="tick" role="checkbox" aria-checked={on} aria-label={(on ? "Done: " : "Mark done: ") + p.title} onClick={() => update(togglePrep(p.key))}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
-                </button>
-                {p.href ? (
-                  <a className="pt" href={p.href} target="_blank" rel="noreferrer"><span>{p.title}</span>{p.sub && <small>{p.sub}</small>}</a>
-                ) : p.to ? (
-                  <Link className="pt" to={p.to}><span>{p.title}</span>{p.sub && <small>{p.sub}</small>}</Link>
-                ) : (
-                  <button className="pt linkish" onClick={open}><span>{p.title}</span>{p.sub && <small>{p.sub}</small>}</button>
-                )}
-                <span className={"kindtag k-" + p.kind}>{p.kind}</span>
+              <div key={p.key} className={"preprow" + (p.done ? " on" : "")}>
+                {p.toggle ? (
+                  <button className="tick" role="checkbox" aria-checked={p.done} aria-label={(p.done ? "Done: " : "Mark done: ") + p.title} onClick={p.toggle}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                  </button>
+                ) : <span className={"tick num" + (p.done ? " on" : "")} aria-hidden="true">{p.done ? "✓" : i + 1}</span>}
+                {p.href ? <a className="pt" href={p.href} target="_blank" rel="noreferrer" onClick={p.onOpen}>{label}</a>
+                  : p.to ? <Link className="pt" to={p.to}>{label}</Link>
+                  : <button className="pt linkish" onClick={p.onOpen}>{label}</button>}
+                <span className="prep-ic" aria-hidden="true">{p.icon}</span>
               </div>
             );
           })}
         </section>
       )}
+
+      {flagsOpen > 0 && (
+        <Link className="card flagline" to={me + "/review?tab=work"}>
+          <span className="dot y" aria-hidden="true" />
+          <span><b>{flagsOpen} flagged item{flagsOpen === 1 ? "" : "s"} to review</b><small>From your last lessons</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      <div className="row small muted todaylinks">
+        <Link to={me + "/learn"}>Course</Link> · <Link to={me + "/chairfly"}>All chair-fly flows</Link>
+      </div>
 
       {plan && b && (
         <div className="scrim" onClick={(e) => e.target === e.currentTarget && setPlan(false)}>
@@ -121,80 +146,46 @@ function NextBody({ c }: { c: StudentCard }) {
       {module && <ModuleSheet c={c} p={module} done={!!act.prep?.[module.key]} onDone={() => { update(togglePrep(module.key)); setModule(null); }}
         onAsk={() => { setModule(null); setAsking(true); }} onClose={() => setModule(null)} />}
 
-      <ChairFlyCard c={c} />
-
-      {workOn.length > 0 && (
-        <section className="card">
-          <div className="row"><h3>From last time</h3><span className="spacer" /><Link to={me + "/review"} className="small">Debriefs</Link></div>
-          <div className="softchips">{workOn.map((w) => <span key={w}>{w}</span>)}</div>
-        </section>
-      )}
-
       {asking && b && <AskSheet card={c} ctx={`Next lesson: ${b.title}`} onClose={() => setAsking(false)} />}
     </>
   );
 }
 
-/** Flows to chair fly for the next lesson. */
-function ChairFlyCard({ c }: { c: StudentCard }) {
-  const me = useStudentBase();
+/** Chair-fly flows for Today: everything you assigned and they haven't run, else one that fits the next lesson. */
+function useChairTodo(c: StudentCard) {
   const { act } = useActivity(c);
   const flows = resolveFlows(c.chair?.flows);
   const byId = new Map(flows.map((f) => [f.id, f]));
-  const todo = (c.chair?.assigned ?? []).filter((a) => byId.has(a.flow) && !runsSince(act.flownLog, a.flow, a.date));
-  const b = c.briefing;
-  const next = b ? flowsFor([b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" "), 2).map((f) => byId.get(f.id)).filter(Boolean) as typeof flows : [];
   const instr = c.instructor?.split(" ")[0] || "your instructor";
-  const rows = [...todo.map((a) => ({ f: byId.get(a.flow)!, sub: a.note ? (c.instructor ? `${instr}: “${a.note}”` : `“${a.note}”`) : `Assigned by ${instr}` })), ...next.filter((f) => !todo.some((a) => a.flow === f.id)).map((f) => ({ f, sub: `${f.steps.length} steps · for your next lesson` }))].slice(0, 3);
-  return (
-    <section className="card">
-      <div className="row"><h3>Chair fly</h3><span className="spacer" />{todo.length > 0 && <span className="pill p-warn">{todo.length} assigned</span>}<Link className="small" to={me + "/chairfly"}>All flows</Link></div>
-      {rows.length ? rows.map(({ f, sub }) => (
-        <Link key={f.id} className="todayrow" to={me + "/chairfly/" + f.id}>
-          <span className="tr-ic" aria-hidden="true">✈</span>
-          <span><b>{f.name}</b><small className="clamp1">{sub}</small></span>
-        </Link>
-      )) : <div className="small muted">Step-by-step flows to run through at home before you fly.</div>}
-    </section>
-  );
+  const assigned = (c.chair?.assigned ?? []).filter((a) => byId.has(a.flow));
+  const out = assigned.map((a) => ({ f: byId.get(a.flow)!, done: runsSince(act.flownLog, a.flow, a.date) > 0,
+    sub: a.note ? (c.instructor ? `${instr}: “${a.note}”` : `“${a.note}”`) : `Assigned by ${instr}` }))
+    .filter((x, i, l) => l.findIndex((y) => y.f.id === x.f.id) === i);
+  // Hide assignments done more than a week ago so the list doesn't grow forever.
+  const recent = out.filter((x) => !x.done || assigned.some((a) => a.flow === x.f.id && Date.now() - new Date(a.date).getTime() < 7 * 864e5));
+  if (!recent.some((x) => !x.done) && c.briefing) {
+    const b = c.briefing;
+    const f = flowsFor([b.title, ...(b.objectives ?? []).map((o) => o.text)].join(" "), 1).map((x) => byId.get(x.id)).find(Boolean);
+    if (f && !recent.some((x) => x.f.id === f.id)) {
+      const since = c.log[0]?.date ?? "0000";
+      recent.push({ f, done: runsSince(act.flownLog, f.id, since) > 0, sub: `${f.steps.length} steps · fits your next lesson` });
+    }
+  }
+  return recent;
 }
 
-/** Where they are in their video course, one tap from the Course tab. */
-function CourseCard({ c }: { c: StudentCard }) {
-  const me = useStudentBase();
-  const { act, update } = useActivity(c);
+/** The next unwatched video or article in their course (or the first course it builds on that has any). */
+function useCourseUpNext(c: StudentCard) {
+  const { act } = useActivity(c);
   const items = useCourseItems(c);
-  // Their own course, or the first one it builds on that has videos (a commercial student's may all be in Private).
-  const course = useMemo(() => {
+  return useMemo(() => {
     for (const r of ratingsForGoal(c.goal)) {
       const k = courseFor(c, items, r);
-      if (k?.sections.some((s) => s.review.length || s.topics.some((t) => t.items.length))) return k;
+      const up = nextUnwatched(k, act.watched);
+      if (up) return { ...up, course: r };
     }
     return null;
-  }, [c, items]);
-  const all = (course?.sections ?? []).flatMap((s) => [...s.topics.flatMap((t) => t.items), ...s.review]);
-  if (!course || !all.length) return null;
-  const seen = all.filter((i) => act.watched?.[i.url]).length;
-  const up = nextUnwatched(course, act.watched);
-  const n = streak(act);
-  return (
-    <section className="card coursecard">
-      <div className="row">
-        <h3>{course.rating} course</h3>
-        <span className="spacer" />
-        {n > 0 && <span className="streak" title="Days in a row">🔥 {n}</span>}
-        <span className="small muted">{seen} of {all.length} watched</span>
-      </div>
-      <div className="cc-bar"><i style={{ width: (seen / all.length) * 100 + "%" }} /></div>
-      {up ? (
-        <a className="todayrow" href={up.item.url} target="_blank" rel="noreferrer" onClick={() => update(markWatched(up.item.url))}>
-          <span className="tr-ic" aria-hidden="true">{isYoutube(up.item.url) ? "▶" : "📄"}</span>
-          <span><b>Up next: {up.topic.name}</b><small>{up.section.name} · {isYoutube(up.item.url) ? "watch" : "read"}</small></span>
-        </a>
-      ) : <div className="small">All watched ✓ Go back to anything you want to review in the Course tab.</div>}
-      <Link className="small" to={me + "/learn"}>Open the course</Link>
-    </section>
-  );
+  }, [c, items, act.watched]);
 }
 
 /** A ground module from the next lesson's prep: what it covers, what you'll be asked, and where to read. */

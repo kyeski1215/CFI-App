@@ -4,9 +4,35 @@ import { Link } from "react-router-dom";
 import { Modal, useToast } from "../../components/ui";
 import PullToRefresh from "../../components/PullToRefresh";
 import { usePreview } from "../../lib/preview";
-import { askQuestion, useActivity } from "../../lib/activity";
-import type { StudentCard } from "../../lib/card";
+import { askQuestion, useActivity, type Activity } from "../../lib/activity";
+import { logKey, type StudentCard } from "../../lib/card";
+import { fmtDate } from "../../lib/store";
 import { loadMyCards, syncConfigured, useMyCards, useSync } from "../../lib/sync";
+
+export type Flag = { title: string; note?: string; when: string; r?: "W" | "U"; key: string; date?: string };
+/** Everything flagged in their lessons, newest first; each one is reviewed per lesson. */
+export function flagList(c: StudentCard): [string, Flag][] {
+  const work = new Map<string, Flag>();
+  for (const e of c.log) {
+    for (const f of e.flags ?? []) if (!work.has(f.skill)) work.set(f.skill, { title: f.label, note: f.note, when: fmtDate(e.date), r: f.r, key: `flag:${e.date}|${f.skill}`, date: e.date });
+    for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, { title: k, when: `${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}`, key: `flag:${e.date}|${k}`, date: e.date });
+  }
+  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, { title: k, when: "From your training record", key: `flag:record|${k}` }));
+  return [...work.entries()];
+}
+export const openFlags = (c: StudentCard, act: Activity) => flagList(c).filter(([, w]) => !act.reviewed?.[w.key]).length;
+/** Debriefs they haven't marked reviewed. */
+export const debriefEntries = (c: StudentCard) => c.log.filter((e) => e.text || e.notes || (e.ratings && Object.keys(e.ratings).length));
+export const unreadDebriefs = (c: StudentCard, act: Activity) => debriefEntries(c).filter((e) => !act.reviewed?.[logKey(e)]).length;
+
+/** "New" dot on Today: the next lesson changed since they last opened Today. */
+const SEEN = (c: StudentCard) => `cfi.v1.seenbrief.${c._owner}.${c._id}`;
+const briefId = (c: StudentCard) => (c.briefing ? c.briefing.key ?? c.briefing.title : "");
+export function markBriefSeen(c: StudentCard) { try { localStorage.setItem(SEEN(c), briefId(c)); } catch { /* ignore */ } }
+export function briefIsNew(c: StudentCard) {
+  if (!c.briefing) return false;
+  try { const s = localStorage.getItem(SEEN(c)); return s !== null && s !== briefId(c); } catch { return false; }
+}
 
 const PICK = "cfi.v1.mycard";
 /** The card being shown (a student can train with more than one instructor). */

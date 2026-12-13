@@ -1,10 +1,11 @@
 // Student side, second tab: go back over debriefs, see what to work on, and follow up with questions.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCopy } from "../../components/ui";
 import { markReviewed, useActivity } from "../../lib/activity";
 import { logKey, type StudentCard } from "../../lib/card";
 import { fmtDate } from "../../lib/store";
-import { AskSheet, StudentGate, instructorName } from "./shared";
+import { AskSheet, StudentGate, debriefEntries, flagList, instructorName, type Flag } from "./shared";
 
 export default function Review() {
   return <StudentGate title="Debriefs">{(c) => <ReviewBody c={c} />}</StudentGate>;
@@ -14,22 +15,19 @@ type Entry = StudentCard["log"][number];
 
 function ReviewBody({ c }: { c: StudentCard }) {
   const { act, update } = useActivity(c);
-  const [tab, setTab] = useState<"Debriefs" | "Work on" | "Questions">("Debriefs");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<"Debriefs" | "Work on" | "Questions">(params.get("tab") === "work" ? "Work on" : "Debriefs");
+  useEffect(() => { if (params.get("tab") === "work") setTab("Work on"); }, [params]);
   const [ask, setAsk] = useState<string | null>(null);
-  const entries = c.log.filter((e) => e.text || e.notes || (e.ratings && Object.keys(e.ratings).length));
+  const entries = debriefEntries(c);
   const toReview = entries.filter((e) => !act.reviewed?.[logKey(e)]).length;
   const qs = [...(act.questions ?? [])].reverse();
   const unanswered = qs.filter((q) => !c.replies?.[q.id]).length;
 
   // Each thing to work on, newest first, with your note on it when there is one.
   // A flag is reviewed per lesson: a new flag on the same skill after a later flight shows up unticked again.
-  const work = new Map<string, { title: string; note?: string; when: string; r?: "W" | "U"; key: string }>();
-  for (const e of c.log) {
-    for (const f of e.flags ?? []) if (!work.has(f.skill)) work.set(f.skill, { title: f.label, note: f.note, when: fmtDate(e.date), r: f.r, key: `flag:${e.date}|${f.skill}` });
-    for (const [k, r] of Object.entries(e.ratings ?? {})) if (r === "work" && !work.has(k)) work.set(k, { title: k, when: `${fmtDate(e.date)}${e.lesson ? " · " + e.lesson : ""}`, key: `flag:${e.date}|${k}` });
-  }
-  c.skills.needsWork.forEach((k) => work.has(k) || work.set(k, { title: k, when: "From your training record", key: `flag:record|${k}` }));
-  const flags = [...work.entries()];
+  const flags = flagList(c);
+  const work = new Map(flags);
   const isDone = (w: { key: string }) => !!act.reviewed?.[w.key];
   const open = flags.filter(([, w]) => !isDone(w)).length;
   // Unreviewed first, newest first within each group (the map is already newest first).
@@ -51,7 +49,10 @@ function ReviewBody({ c }: { c: StudentCard }) {
       {tab === "Debriefs" && (
         <>
           {entries.length === 0 && <div className="empty">No debriefs yet. They show up here after each lesson.</div>}
-          {entries.map((e) => <Debrief key={logKey(e)} e={e} reviewed={act.reviewed?.[logKey(e)]} onReviewed={(on) => update(markReviewed(logKey(e), on))} onAsk={() => setAsk(`${e.lesson || (e.kind === "ground" ? "Ground lesson" : "Flight")} · ${fmtDate(e.date)}`)} who={instructorName(c)} />)}
+          {entries.map((e, i) => <Debrief key={logKey(e)} e={e} latest={i === 0}
+            flags={i === 0 ? flags.filter(([, w]) => w.date === e.date).map(([, w]) => w) : []}
+            isFlagDone={(w) => !!act.reviewed?.[w.key]} onFlag={(w) => update(markReviewed(w.key, !act.reviewed?.[w.key]))}
+            reviewed={act.reviewed?.[logKey(e)]} onReviewed={(on) => update(markReviewed(logKey(e), on))} onAsk={() => setAsk(`${e.lesson || (e.kind === "ground" ? "Ground lesson" : "Flight")} · ${fmtDate(e.date)}`)} who={instructorName(c)} />)}
         </>
       )}
 
@@ -122,15 +123,25 @@ function ReviewBody({ c }: { c: StudentCard }) {
   );
 }
 
-function Debrief({ e, reviewed, onReviewed, onAsk, who }: { e: Entry; reviewed?: string; onReviewed: (on: boolean) => void; onAsk: () => void; who: string }) {
+function Debrief({ e, latest, flags, isFlagDone, onFlag, reviewed, onReviewed, onAsk, who }: { e: Entry; latest: boolean; flags: Flag[]; isFlagDone: (w: Flag) => boolean; onFlag: (w: Flag) => void; reviewed?: string; onReviewed: (on: boolean) => void; onAsk: () => void; who: string }) {
   const copy = useCopy();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(latest);
+  const [shown, setShown] = useState(latest || !reviewed);
+  const title = e.lesson || (e.kind === "ground" ? "Ground lesson" : "Flight");
+  // Older, already-reviewed debriefs fold to one line.
+  if (!shown) return (
+    <button type="button" className="card debrief folded" onClick={() => setShown(true)}>
+      <span className="okdot" aria-hidden="true">✓</span>
+      <span><b>{title}</b><small>{fmtDate(e.date)}{e.tail ? ` · ${e.tail}` : ""}</small></span>
+      <span aria-hidden="true">›</span>
+    </button>
+  );
   const body = e.text || e.notes || "";
   const ratings = Object.entries(e.ratings ?? {});
   return (
     <article className={"card debrief" + (reviewed ? " read" : "")}>
       <div className="dhead">
-        <h3>{e.lesson || (e.kind === "ground" ? "Ground lesson" : "Flight")}</h3>
+        <h3>{latest && <span className="newtag">Latest</span>}{title}</h3>
         <span className="small muted">{fmtDate(e.date)}{e.hrs ? ` · ${e.hrs} hr` : ""}{e.tail ? ` · ${e.tail}` : ""}</span>
       </div>
       {body && (
@@ -140,7 +151,21 @@ function Debrief({ e, reviewed, onReviewed, onAsk, who }: { e: Entry; reviewed?:
           {body.length > 180 && <button className="linkbtn" onClick={() => setOpen(!open)}>{open ? "Show less" : "Read all"}</button>}
         </>
       )}
-      {ratings.length > 0 && (
+      {flags.length > 0 && (
+        <div className="dflags">
+          <div className="small muted">Flagged on this flight · tick each one once you've gone over it</div>
+          {flags.map((w) => (
+            <div key={w.key} className={"workrow" + (isFlagDone(w) ? " reviewed" : "")}>
+              <button type="button" className={"tick flagtick " + (w.r === "U" ? "u" : "y")} role="checkbox" aria-checked={isFlagDone(w)}
+                aria-label={(isFlagDone(w) ? "Reviewed: " : "Mark reviewed: ") + w.title} onClick={() => onFlag(w)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+              </button>
+              <span><b>{w.title}{w.r === "U" && <span className="srtag sr-U">Unsatisfactory</span>}</b>{w.note && <span className="worknote">{w.note}</span>}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {ratings.length > 0 && !flags.length && (
         <div className="softchips">{ratings.map(([k, r]) => <span key={k} className={r === "good" ? "g" : "y"}>{r === "good" ? "✓ " : ""}{k}</span>)}</div>
       )}
       <div className="row">
