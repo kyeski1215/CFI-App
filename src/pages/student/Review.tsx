@@ -5,7 +5,7 @@ import { useCopy } from "../../components/ui";
 import { markReviewed, useActivity } from "../../lib/activity";
 import { logKey, type StudentCard } from "../../lib/card";
 import { fmtDate } from "../../lib/store";
-import { AskSheet, StudentGate, debriefEntries, flagList, instructorName, type Flag } from "./shared";
+import { AskSheet, StudentGate, debriefEntries, flagList, instructorName, useCelebrateWhenDone, type Flag } from "./shared";
 
 export default function Review() {
   return <StudentGate title="Debriefs">{(c) => <ReviewBody c={c} />}</StudentGate>;
@@ -30,6 +30,7 @@ function ReviewBody({ c }: { c: StudentCard }) {
   const work = new Map(flags);
   const isDone = (w: { key: string }) => !!act.reviewed?.[w.key];
   const open = flags.filter(([, w]) => !isDone(w)).length;
+  useCelebrateWhenDone(flags.length - open, flags.length, "Everything reviewed", "Every flagged item is gone over. Nice work.", "✅");
   // Unreviewed first, newest first within each group (the map is already newest first).
   const sortedFlags = [...flags.filter(([, w]) => !isDone(w)), ...flags.filter(([, w]) => isDone(w))];
   const practiced: string[] = [];

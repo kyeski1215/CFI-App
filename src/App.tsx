@@ -9,6 +9,7 @@ import StudentPage from "./pages/StudentPage";
 import ResetPrompt from "./components/ResetPrompt";
 import SignInGate from "./components/SignInGate";
 import TabDot from "./components/TabDot";
+import CelebrationLayer from "./components/Celebrate";
 
 // Less-used pages load on first visit so the app starts faster.
 const MyTraining = lazy(() => import("./pages/MyTraining"));
@@ -122,6 +123,7 @@ export default function App() {
         </Suspense>
       </main>
       <ResetPrompt />
+      <CelebrationLayer />
       <nav className="tabbar" aria-label="Main" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.to === "/me"} className={({ isActive }) => (isActive || (n.to === "/more" && (studentMode ? /^#\/(resources|settings)/ : /^#\/(settings|me|regs)/).test(location.hash)) ? "active" : "")}>

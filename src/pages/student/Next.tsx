@@ -8,7 +8,7 @@ import type { StudentCard } from "../../lib/card";
 
 import { MODULE_RE, syllabusGround } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
-import { AskSheet, StudentGate, firstOf, instructorName, markBriefSeen, openFlags } from "./shared";
+import { AskSheet, StudentGate, firstOf, instructorName, markBriefSeen, openFlags, useCelebrateWhenDone } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
 import { ratingsForGoal } from "../../lib/library";
@@ -64,6 +64,7 @@ function NextBody({ c }: { c: StudentCard }) {
   const done = todos.filter((x) => x.done).length;
   const ordered = [...todos.filter((x) => !x.done), ...todos.filter((x) => x.done)];
   const flagsOpen = openFlags(c, act);
+  useCelebrateWhenDone(done, todos.length, "You're ready for your next lesson", b ? b.title : undefined, "✈️");
   const n = streak(act);
 
   return (

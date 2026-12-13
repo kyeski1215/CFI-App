@@ -1,5 +1,6 @@
 // Pieces every student screen uses: which instructor's card is showing, empty states, and the "ask" sheet.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { celebrate } from "../../components/Celebrate";
 import { Link } from "react-router-dom";
 import { Modal, useToast } from "../../components/ui";
 import PullToRefresh from "../../components/PullToRefresh";
@@ -32,6 +33,15 @@ export function markBriefSeen(c: StudentCard) { try { localStorage.setItem(SEEN(
 export function briefIsNew(c: StudentCard) {
   if (!c.briefing) return false;
   try { const s = localStorage.getItem(SEEN(c)); return s !== null && s !== briefId(c); } catch { return false; }
+}
+
+/** Celebrate once when a count reaches its total while the screen is open (not when it was already complete). */
+export function useCelebrateWhenDone(done: number, total: number, title: string, sub?: string, icon?: string) {
+  const prev = useRef<number | null>(null);
+  useEffect(() => {
+    if (prev.current !== null && total > 0 && done === total && prev.current < total) celebrate(title, sub, icon);
+    prev.current = done;
+  }, [done, total]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const PICK = "cfi.v1.mycard";
