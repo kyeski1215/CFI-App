@@ -6,7 +6,7 @@ import { Avatar } from "../../components/ui";
 import { togglePrep, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 
-import { MODULE_RE } from "../../lib/ppl";
+import { MODULE_RE, syllabusGround } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
 import { AskSheet, StudentGate, firstOf, instructorName } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
@@ -16,7 +16,7 @@ import { resolveFlows, runsSince } from "../../lib/chairfly";
 import { flowsFor } from "../../data/flows";
 import { useMemo } from "react";
 
-type Prep = { key: string; title: string; sub?: string; kind: "Read" | "Study" | "Watch" | "Do" | "Quiz"; href?: string; to?: string };
+type Prep = { key: string; title: string; sub?: string; kind: "Read" | "Study" | "Watch" | "Do" | "Quiz"; href?: string; to?: string; module?: string };
 
 /** The "Get ready" checklist for the next lesson, built from the briefing your instructor shares. */
 export function prepItems(c: StudentCard, _me = "/me"): Prep[] {
@@ -24,10 +24,10 @@ export function prepItems(c: StudentCard, _me = "/me"): Prep[] {
   if (!b) return [];
   const base = b.key ?? b.title;
   const out: Prep[] = [{ key: `${base}|plan`, title: "Read the lesson plan", sub: "Objective, brief and the Done when standard", kind: "Read" }];
-  (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first", kind: "Study" }));
+  (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first · tap to see it", kind: "Study", module: g.code === "Regs" ? "SOLO-REGS" : g.code }));
   b.extras.hw.forEach(([t, txt], i) => {
     const m = t === "Study" ? txt.match(MODULE_RE) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
-    out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read" });
+    out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module · tap to see what it covers" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read", module: m ? String(m[1]) : undefined });
   });
   b.extras.items.forEach((v, i) => out.push({ key: `${base}|v:${i}`, title: v.title, sub: /youtu/.test(v.url) ? "Video" : "Link", kind: "Watch", href: v.url }));
   return out;
@@ -41,6 +41,7 @@ function NextBody({ c }: { c: StudentCard }) {
   const me = useStudentBase();
   const { act, update } = useActivity(c);
   const [plan, setPlan] = useState(false);
+  const [module, setModule] = useState<Prep | null>(null);
   const [asking, setAsking] = useState(false);
   const items = prepItems(c, me);
   const done = items.filter((p) => act.prep?.[p.key]).length;
@@ -83,7 +84,7 @@ function NextBody({ c }: { c: StudentCard }) {
           <h3>Get ready</h3>
           {items.map((p) => {
             const on = !!act.prep?.[p.key];
-            const open = () => (p.key.endsWith("|plan") ? setPlan(true) : undefined);
+            const open = () => (p.key.endsWith("|plan") ? setPlan(true) : p.module ? setModule(p) : undefined);
             return (
               <div key={p.key} className={"preprow" + (on ? " on" : "")}>
                 <button className="tick" role="checkbox" aria-checked={on} aria-label={(on ? "Done: " : "Mark done: ") + p.title} onClick={() => update(togglePrep(p.key))}>
@@ -116,6 +117,9 @@ function NextBody({ c }: { c: StudentCard }) {
           </div>
         </div>
       )}
+
+      {module && <ModuleSheet c={c} p={module} done={!!act.prep?.[module.key]} onDone={() => { update(togglePrep(module.key)); setModule(null); }}
+        onAsk={() => { setModule(null); setAsking(true); }} onClose={() => setModule(null)} />}
 
       <ChairFlyCard c={c} />
 
@@ -190,5 +194,32 @@ function CourseCard({ c }: { c: StudentCard }) {
       ) : <div className="small">All watched ✓ Go back to anything you want to review in the Course tab.</div>}
       <Link className="small" to={me + "/learn"}>Open the course</Link>
     </section>
+  );
+}
+
+/** A ground module from the next lesson's prep: what it covers, what you'll be asked, and where to read. */
+function ModuleSheet({ c, p, done, onDone, onAsk, onClose }: { c: StudentCard; p: Prep; done: boolean; onDone: () => void; onAsk: () => void; onClose: () => void }) {
+  const g = syllabusGround(c.goal).find((x) => x.id === p.module);
+  const ed = c.oralEdits?.[p.module ?? ""] ?? {};
+  const name: string = ed.name ?? g?.name ?? p.title;
+  const covers: string[] = g?.covers ?? [];
+  const oral: string[] = (ed.oralCheck ?? g?.oralCheck ?? []).filter((q: string) => !/is the oral check for this module/i.test(q));
+  const sources: string[] = ed.sources ?? g?.sources ?? [];
+  return (
+    <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={name}>
+        <div className="row"><h2>{p.module === "SOLO-REGS" ? "Regs" : p.module} · {name}</h2><span className="spacer" /><button className="btn sm" onClick={onClose}>Close</button></div>
+        {g?.due && <p className="small muted" style={{ margin: 0 }}>When: {g.due}</p>}
+        {covers.length > 0 && <section><h3>What it covers</h3><ul className="modlist">{covers.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+        {oral.length > 0 && <section><h3>Be ready to answer</h3><ol className="modlist">{oral.map((x) => <li key={x}>{x}</li>)}</ol></section>}
+        {sources.length > 0 && <section><h3>Where to study</h3><ul className="modlist">{sources.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+        {!g && <p className="small muted">{instructorName(c)} will go over this one with you.</p>}
+        <div className="row">
+          <button className="btn" onClick={onAsk}>Ask a question</button>
+          <span className="spacer" />
+          {!done && <button className="btn primary" onClick={onDone}>I've studied this</button>}
+        </div>
+      </div>
+    </div>
   );
 }
