@@ -23,7 +23,7 @@ export function prepItems(c: StudentCard, _me = "/me"): Prep[] {
   const b = c.briefing;
   if (!b) return [];
   const base = b.key ?? b.title;
-  const out: Prep[] = [{ key: `${base}|plan`, title: "Read the lesson plan", sub: "Objective, brief and the Done when standard", kind: "Read" }];
+  const out: Prep[] = [{ key: `${base}|plan`, title: `Read the plan for ${b.title}`, sub: "Lesson plan · tap to see the goal, what you'll fly and how you'll be graded", kind: "Read" }];
   (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first · tap to see it", kind: "Study", module: g.code === "Regs" ? "SOLO-REGS" : g.code }));
   b.extras.hw.forEach(([t, txt], i) => {
     const m = t === "Study" ? txt.match(MODULE_RE) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
