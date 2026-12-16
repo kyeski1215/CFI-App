@@ -16,7 +16,9 @@ type Group = { h: string; items: string[] };
 const VFR_GROUPS: Group[] = [
   { h: "Before takeoff", items: ["Preflight", "Engine start", "Pre-taxi", "Taxi", "Run-up"] },
   { h: "Departure", items: ["Takeoff", "Departure · Class D", "Departure · untowered"] },
-  { h: "Airwork", items: ["Slow flight", "Stalls", "Steep turns", "Ground reference", "Emergencies", "Airwork", "Navigation"] },
+  { h: "Airwork", items: ["Steep turns", "Slow flight", "Power-off stall", "Power-on stall", "Accelerated stall", "Spin awareness",
+    "Turns around a point", "S-turns", "Rectangular course", "Engine failure", "Emergency descent", "Hood work", "Diversion"] },
+  { h: "Commercial maneuvers", items: ["Chandelle", "Lazy eights", "Eights on pylons", "Steep spiral", "Power-off 180"] },
   { h: "Arrival", items: ["Arrival · Class D", "Arrival · untowered", "Pattern"] },
   { h: "After landing", items: ["Shutdown", "Overall"] },
 ];

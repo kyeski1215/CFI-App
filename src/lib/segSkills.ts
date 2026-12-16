@@ -12,7 +12,8 @@ const MAP: Record<string, string> = {
   // coaching tip (a departure note about bugging altitude isn't about radio calls).
   Preflight: "Preflight", Taxi: "Taxi", "Run-up": "Run-up", Takeoff: "Normal takeoff",
   "Slow flight": "Slow flight", Stalls: "Stalls", "Steep turns": "Steep turns", "Ground reference": "Ground reference",
-  Emergencies: "Emergency procedures",
+  Emergencies: "Emergency procedures", "Engine failure": "Emergency procedures", "Emergency descent": "Emergency descent",
+  "Hood work": "Basic instrument flying",
   Pattern: "Traffic pattern", "Approach & landing": "Normal landing", Landing: "Normal landing",
   // instrument flights
   Clearance: "Clearances & copying", "Departure procedure": "Departure procedures",
