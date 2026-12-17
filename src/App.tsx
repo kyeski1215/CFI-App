@@ -32,11 +32,11 @@ const Settings = lazy(() => import("./pages/Settings"));
 const MAIN = [
   { to: "/students", label: "Roster", icon: Icon.roster },
   { to: "/mocks", label: "Checkrides", icon: Icon.mock },
+  { to: "/regs", label: "Regs", icon: Icon.regs },
   { to: "/resources", label: "Resources", icon: Icon.resources },
 ];
 // Desktop sidebar extras; on phones these live under More.
 const SIDE_EXTRA = [
-  { to: "/regs", label: "Reg Logger", icon: Icon.regs },
   { to: "/settings", label: "Settings", icon: Icon.settings },
 ];
 // What a student who signs in (and has no roster of their own) sees.
@@ -126,7 +126,7 @@ export default function App() {
       <CelebrationLayer />
       <nav className="tabbar" aria-label="Main" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === "/me"} className={({ isActive }) => (isActive || (n.to === "/more" && (studentMode ? /^#\/(resources|settings)/ : /^#\/(settings|me|regs)/).test(location.hash)) ? "active" : "")}>
+          <NavLink key={n.to} to={n.to} end={n.to === "/me"} className={({ isActive }) => (isActive || (n.to === "/more" && (studentMode ? /^#\/(resources|settings)/ : /^#\/(settings|me)/).test(location.hash)) ? "active" : "")}>
             <n.icon />
             {n.label}
             {studentMode && <TabDot to={n.to} />}
