@@ -116,7 +116,7 @@ export default function App() {
           <Route path="/preview/:id/:tab" element={<StudentPreview />} />
           <Route path="/preview/:id/:tab/:deck" element={<StudentPreview />} />
           <Route path="/more" element={<More student={studentMode} />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<Settings student={studentMode} />} />
           <Route path="*" element={<Navigate to={home} replace />} />
         </Routes>
         </div>

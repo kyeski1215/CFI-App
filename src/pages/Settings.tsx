@@ -13,7 +13,8 @@ import { ACCENTS, setAccent, setTheme, useAccent, useTheme, type ThemeMode } fro
 import { checkForUpdate, forceRefresh } from "../lib/updates";
 import { logoFromFile, saveProfile, useProfile } from "../lib/profile";
 
-export default function Settings() {
+/** `student` hides the instructor tools (school, syllabus, notes, examiners, backups) on a student's app. */
+export default function Settings({ student = false }: { student?: boolean }) {
   const sync = useSync();
   const lib = useSharedLibrary();
   const toast = useToast();
@@ -39,6 +40,7 @@ export default function Settings() {
     <div className="page">
       <header className="page-head"><h1>Settings</h1></header>
 
+      {!student && <>
       <section className="card">
         <h3>You & your school</h3>
         <div className="small muted">Students see your name instead of your email, and your school's name and logo on their side.</div>
@@ -66,6 +68,7 @@ export default function Settings() {
       <StarterEditor />
 
       <ExaminerKey />
+      </>}
 
       <section className="card">
         <h3>Appearance</h3>
@@ -79,7 +82,7 @@ export default function Settings() {
 
       <section className="card">
         <h3>App color</h3>
-        <div className="small muted">Buttons, tabs and highlights use this one color. Pick your school's color.</div>
+        <div className="small muted">Buttons, tabs and highlights use this one color.{student ? "" : " Pick your school's color."}</div>
         <div className="swatches" role="radiogroup" aria-label="App color">
           {ACCENTS.map((a) => (
             <button key={a.id} role="radio" aria-checked={accent === a.id} aria-label={a.name} title={a.name} className="swatch"
@@ -89,7 +92,7 @@ export default function Settings() {
       </section>
 
       <section className="card">
-        <h3>Sync across devices</h3>
+        <h3>{student ? "Account" : "Sync across devices"}</h3>
         {!syncConfigured ? (
           <p className="small muted" style={{ margin: 0 }}>
             Sync isn't set up in this build, so everything is saved on this device only. See <b>README → Turn on cloud sync</b>; once
@@ -116,6 +119,7 @@ export default function Settings() {
         )}
       </section>
 
+      {!student && <>
       {sync.session && lib.isOwner && <BlitzAccess />}
 
       <SafetyCopies />
@@ -162,6 +166,8 @@ export default function Settings() {
           }}>Import</button>
         </div>
       </section>
+
+      </>}
 
       <section className="card">
         <h3>Install on your phone</h3>
