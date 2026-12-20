@@ -78,7 +78,8 @@ export default function StudentPage() {
       <div className="row" style={{ flexWrap: "nowrap" }}>
         <BackLink to="/students" label="Roster" />
         <span className="spacer" />
-        <Link className="btn sm" to={`/preview/${s.id}`}>Preview as student</Link>
+        {!s.guest && <LinkButton s={s} update={update} />}
+        <Link className="btn sm" to={`/preview/${s.id}`}>Preview</Link>
       </div>
       <ProfileHeader s={s} />
       {s.guest && <div className="guestnote small">Not your student{s.guestCfi ? ` · ${s.guestCfi}'s student` : ""}. Log lessons and notes here; they stay out of your roster numbers.</div>}
@@ -459,6 +460,28 @@ function StudentTextBox({ s, e, onText }: { s: Student; e: LogEntry; onText: (t:
   );
 }
 
+/** The student's app link: a button by the name that says whether they've joined, and opens the code. */
+function LinkButton({ s, update }: P) {
+  const sync = useSync();
+  const [open, setOpen] = useState(false);
+  const [joined, setJoined] = useState(false);
+  useEffect(() => { if (s.shareWithStudent && sync.session) fetchJoined().then((m) => setJoined(!!m[s.id]), () => undefined); }, [s.id, s.shareWithStudent, s.inviteCode, sync.session, sync.lastSync, open]);
+  const linked = s.shareWithStudent && joined;
+  return (
+    <>
+      <button className={"btn sm linkbtn-student" + (linked ? " on" : "")} onClick={() => setOpen(true)}>
+        {linked ? "✓ Student app linked" : "📲 Link student app"}
+      </button>
+      {open && (
+        <Modal title={`${firstName(s.name)}'s student app`} onClose={() => setOpen(false)}>
+          <div className="linksheet"><StudentAccess s={s} update={update} /></div>
+          <div className="row"><span className="spacer" /><button className="btn primary" onClick={() => setOpen(false)}>Done</button></div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 function StudentAccess({ s, update }: P) {
   const copy = useCopy();
   const sync = useSync();
@@ -622,7 +645,6 @@ function ProfileEditor({ s, update, onDelete, onDone }: P & { onDelete: () => vo
           ))}
         </div>
       </section>
-      <StudentAccess s={s} update={update} />
       <div className="row">
         {!confirm ? (
           <button className="btn danger" onClick={() => setConfirm(true)}>Delete student</button>
