@@ -1270,3 +1270,8 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.on { background: linear-gradient(160deg, #3d3115, #2e2610); } :root:not([data-theme="light"]) .badge.on b { color: #f5d27a; } }
 .card-fold { background: var(--surface); border-radius: 18px; padding: 4px 14px; }
 @media (prefers-reduced-motion: reduce) { .gbar i, .jstep.now .jdot { animation: none; } }
+.joincode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: var(--fill); }
+.joincode b { font-size: 24px; letter-spacing: .12em; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; flex: 1; }
+.joincode .small { width: 100%; }
+.codebox { display: flex; gap: 8px; }
+.codebox input { flex: 1; text-transform: uppercase; letter-spacing: .12em; font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; }

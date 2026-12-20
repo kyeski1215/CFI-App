@@ -81,6 +81,7 @@ export interface Student extends BaseRec {
   hoursFlags?: Record<string, boolean>; // requirements marked complete by hand (e.g. long cross-country)
   log?: LogEntry[];
   solo?: { maxWind?: string; maxGust?: string; maxXwind?: string; minCeiling?: string; minVis?: string }; // written solo limitations
+  inviteCode?: string; // what the student types to link their account (any email)
   shareWithStudent?: boolean; // publish a read-only card the student can see (matched by email)
   shareNotes?: boolean; // include raw lesson notes on that card
   logDraft?: LogEntry; // lesson being written; saved on every keystroke

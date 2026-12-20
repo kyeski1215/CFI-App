@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useToast } from "../components/ui";
 import { importLegacy } from "../lib/legacy";
 import { exportAll, restoreSnapshot, snapshot, useCollection, useSnapshots } from "../lib/store";
+import JoinCode from "../components/JoinCode";
 import { changePassword, resetWithCode, sendPasswordReset, signIn, signOut, signUp, syncConfigured, syncNow, useSharedLibrary, useSync } from "../lib/sync";
 import BlitzAccess from "../components/BlitzAccess";
 import SegDefaults from "../components/SegDefaults";
@@ -108,6 +109,7 @@ export default function Settings() {
               <button className="btn" onClick={() => signOut()}>Sign out</button>
             </div>
             <ChangePassword />
+            <details className="fold"><summary><span className="ft small">Join an instructor with a code</span></summary><JoinCode compact /></details>
           </>
         ) : (
           <SignIn />

@@ -14,7 +14,7 @@ import GroundChecklist from "../components/GroundChecklist";
 import SwipeRow from "../components/SwipeRow";
 import NoteSegments, { SegNotes, rememberSegs } from "../components/NoteSegments";
 import { hoursProgress, type ReqRow } from "../lib/hours";
-import { useSharedFleet, useSync } from "../lib/sync";
+import { fetchJoined, newInviteCode, showCode, useSharedFleet, useSync } from "../lib/sync";
 import { buildBriefing, briefingText } from "../lib/briefing";
 import { BANKS, bankForGoal } from "../lib/banks";
 import {
@@ -464,26 +464,48 @@ function StudentAccess({ s, update }: P) {
   const sync = useSync();
   const appUrl = window.location.origin + window.location.pathname;
   const email = (s.email ?? "").trim();
-  const invite = `Hi ${firstName(s.name)}! You can follow your flight training in my app: progress, your next lesson's plan and homework, and my notes after each flight.\n\n1. Open ${appUrl}\n2. Settings → Create an account with this email: ${email}\n3. Confirm the email, sign in, and tap My training.\n\nOn iPhone: Share → Add to Home Screen to keep it like an app.`;
+  const [joined, setJoined] = useState<string | null | undefined>(undefined);
+  const [renew, setRenew] = useState(false);
+  // Every shared student gets a code (older ones get theirs the first time this shows).
+  useEffect(() => { if (s.shareWithStudent && !s.inviteCode) update({ inviteCode: newInviteCode() }); }, [s.shareWithStudent, s.inviteCode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.shareWithStudent && sync.session) fetchJoined().then((m) => setJoined(m[s.id] ?? null), () => setJoined(undefined)); }, [s.id, s.shareWithStudent, s.inviteCode, sync.session, sync.lastSync]);
+  const code = showCode(s.inviteCode);
+  const invite = `Hi ${firstName(s.name)}! You can follow your flight training in my app: your next lesson's plan and homework, my notes after each flight, and your progress.\n\n1. Open ${appUrl}\n2. Tap "Create an account instead" and sign up with any email\n3. Enter this code: ${code}\n\nOn iPhone: Share → Add to Home Screen to keep it like an app.`;
   return (
     <section className="card">
       <h3>Student access</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Lets {firstName(s.name)} sign in to this app and see a read-only page of their own training: progress, the next lesson briefing, homework, ratings and the texts you made. Your phone, availability and private notes stay hidden.
+        Lets {firstName(s.name)} see a read-only page of their own training: progress, the next lesson briefing, homework, ratings and the texts you made. Your phone, availability and private notes stay hidden.
       </p>
       <label className="check">
         <input type="checkbox" checked={!!s.shareWithStudent} onChange={() => update({ shareWithStudent: !s.shareWithStudent })} />
-        <span className="ct"><span>Share with {firstName(s.name)}</span><small>{email ? `They sign in with ${email}` : "Add their email above first"}</small></span>
+        <span className="ct"><span>Share with {firstName(s.name)}</span><small>They join with a code, using any email</small></span>
       </label>
       {s.shareWithStudent && (
         <>
+          {code && (
+            <div className="joincode">
+              <span className="small muted">{firstName(s.name)}'s code</span>
+              <b>{code}</b>
+              {joined ? <span className="pill p-good">Joined ✓</span> : joined === null ? <span className="pill">Not joined yet</span> : null}
+            </div>
+          )}
+          <div className="row">
+            <button className="btn primary sm" onClick={() => copy(invite, "Invite copied")}>Copy invite text</button>
+            {s.contact && <a className="btn sm" href={smsHref(s.contact, invite)}>Text it</a>}
+            <span className="spacer" />
+            {renew ? (
+              <span className="row small">Old code stops working{joined ? " and unlinks their account" : ""}.
+                <button className="btn danger sm" onClick={() => { update({ inviteCode: newInviteCode() }); setRenew(false); setJoined(null); }}>New code</button>
+                <button className="btn sm" onClick={() => setRenew(false)}>Cancel</button></span>
+            ) : <button className="linkbtn small muted" onClick={() => setRenew(true)}>New code</button>}
+          </div>
           <label className="check">
             <input type="checkbox" checked={!!s.shareNotes} onChange={() => update({ shareNotes: !s.shareNotes })} />
             <span className="ct"><span>Also show my raw lesson notes</span><small>Off: they see only the student texts you made</small></span>
           </label>
-          {!email && <div className="small" style={{ color: "var(--warn)" }}>Nothing is shared until there's an email on this profile.</div>}
+          {email && <div className="small muted">Signing in with {email} also works, without the code.</div>}
           {!sync.session && <div className="small" style={{ color: "var(--warn)" }}>Sign in under Settings so the app can publish this.</div>}
-          {email && <div className="row"><button className="btn sm" onClick={() => copy(invite, "Invite copied")}>Copy invite text</button></div>}
         </>
       )}
     </section>

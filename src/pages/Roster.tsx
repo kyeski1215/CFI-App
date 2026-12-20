@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { loadMyCards, useMyCards, useSync } from "../lib/sync";
+import JoinCode from "../components/JoinCode";
 import { Avatar, Chevron, Modal, RatingDot, toneFor } from "../components/ui";
 import {
   GOALS,
@@ -265,7 +266,8 @@ function Welcome({ email, onInstructor }: { email: string; onInstructor: () => v
       </div>
       <section className="card">
         <h3>Student?</h3>
-        <p style={{ margin: 0 }}>Ask your instructor to add this email to your student profile:</p>
+        <JoinCode />
+        <p className="small muted" style={{ margin: 0 }}>No code? Your instructor can find it on your student page under Student access, or add this email to your profile instead:</p>
         <div className="welcome-email">
           <b>{email}</b>
           <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(email).then(() => setCopied(true), () => {}); }}>{copied ? "Copied" : "Copy"}</button>

@@ -9,6 +9,7 @@ import { askQuestion, useActivity, type Activity } from "../../lib/activity";
 import { logKey, type StudentCard } from "../../lib/card";
 import { fmtDate } from "../../lib/store";
 import { loadMyCards, syncConfigured, useMyCards, useSync } from "../../lib/sync";
+import JoinCode from "../../components/JoinCode";
 
 export type Flag = { title: string; note?: string; when: string; r?: "W" | "U"; key: string; date?: string };
 /** Everything flagged in their lessons, newest first; each one is reviewed per lesson. */
@@ -69,7 +70,8 @@ export function StudentGate({ title, children }: { title: string; children: (c: 
             <>Sign in under <Link to="/settings">Settings</Link> with the email your instructor has on file to see your training.</>
           ) : loaded ? (
             <>
-              Nothing has been shared with <b>{sync.session?.user.email}</b> yet. Ask your instructor to turn on student access for this email.
+              <JoinCode />
+              <div className="small muted" style={{ marginTop: 8 }}>Or ask your instructor to add <b>{sync.session?.user.email}</b> to your student profile.</div>
               {error && <div style={{ color: "var(--bad)" }}>{error}</div>}
             </>
           ) : "Loading…"}

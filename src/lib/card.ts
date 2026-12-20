@@ -72,7 +72,7 @@ function groundEdits() {
 
 export function buildCard(s: Student, rides: Ride[], instructor?: string, library: Resource[] = [], preview = false): StudentCard | null {
   const email = (s.email ?? "").trim().toLowerCase();
-  if (!preview && (!s.shareWithStudent || !email || !isActive(s) && s.status !== "Done")) return null;
+  if (!preview && (!s.shareWithStudent || (!email && !s.inviteCode) || !isActive(s) && s.status !== "Done")) return null;
   const today = todayStr();
   const flights = (s.log ?? []).filter((e) => e.kind !== "ground" && e.date);
   const num = (v?: string) => parseFloat(v ?? "") || 0;

@@ -13,6 +13,7 @@ import {
   setOnChange,
   takeDirty,
   all,
+  put,
 } from "./store";
 import { buildCard, type StudentCard } from "./card";
 import { getProfile } from "./profile";
@@ -126,6 +127,7 @@ export async function syncNow() {
     commitMerged(changed);
     if (takeDirty().length) again = true; // merged local edits go back up on the next pass
     await publishCards(uid);
+    await syncInviteCodes(uid).catch(() => undefined); // needs student-codes.sql; harmless before it runs
     localStorage.setItem(CURSOR_KEY, newest);
     set({ status: "idle", lastSync: Date.now() });
     syncedHooks.forEach((f) => { try { f(); } catch { /* ignore */ } });
@@ -258,6 +260,45 @@ export async function summarizeStudent(s: {
 
 /* ---- student cards ---- */
 const CARD_HASH = "cfi.v1.cardhash";
+
+/* ---- student invite codes ---- */
+const CODE_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/** A fresh 6-character code (no 0/O, 1/I/L), shown as ABC-123. */
+export const newInviteCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_ABC[b % CODE_ABC.length]).join("");
+export const showCode = (c?: string) => (c ? c.slice(0, 3) + "-" + c.slice(3) : "");
+const CODE_SENT = "cfi.v1.codesent";
+/** Put each shared student's code in student_links; a changed code unlinks whoever had the old one. */
+async function syncInviteCodes(uid: string) {
+  if (!supabase) return;
+  let sent: Record<string, string> = {};
+  try { sent = JSON.parse(localStorage.getItem(CODE_SENT) ?? "{}"); } catch { /* first run */ }
+  const want: Record<string, string> = {};
+  for (const st of all<Student>("students")) if (st.shareWithStudent && st.inviteCode) want[st.id] = st.inviteCode;
+  for (const [id, code] of Object.entries(want)) {
+    if (sent[id] === code) continue;
+    const { error } = await supabase.from("student_links").upsert({ cfi_user: uid, card_id: id, code, student_user: null, claimed_at: null });
+    if (error) {
+      if (error.code === "23505") { const st = all<Student>("students").find((x) => x.id === id); if (st) put("students", { ...st, inviteCode: newInviteCode() }); continue; }
+      throw error;
+    }
+    sent[id] = code;
+  }
+  for (const id of Object.keys(sent)) if (!want[id]) { await supabase.from("student_links").delete().eq("cfi_user", uid).eq("card_id", id); delete sent[id]; }
+  localStorage.setItem(CODE_SENT, JSON.stringify(sent));
+}
+/** Which of your students have joined with their code (card id → date joined). */
+export async function fetchJoined(): Promise<Record<string, string>> {
+  if (!supabase || !state.session) return {};
+  const { data } = await supabase.from("student_links").select("card_id,claimed_at").eq("cfi_user", state.session.user.id).not("student_user", "is", null);
+  return Object.fromEntries((data ?? []).map((r) => [r.card_id as string, (r.claimed_at as string) ?? ""]));
+}
+/** A student types their instructor's code. Throws a readable message if it doesn't work. */
+export async function claimInviteCode(code: string) {
+  if (!supabase || !state.session) throw new Error("Sign in first");
+  const { error } = await supabase.rpc("claim_student_code", { p_code: code });
+  if (error) throw new Error(/function .* does not exist|schema cache/i.test(error.message) ? "Codes aren't set up yet. Ask your instructor." : error.message);
+  await loadMyCards();
+}
 
 /** Publish a read-only card for each student with sharing on; withdraw cards that were turned off. */
 async function publishCards(uid: string) {
