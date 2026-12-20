@@ -143,6 +143,15 @@ export function commitMerged(changed: Set<Collection>) {
   persistDirty();
   if (changed.size) emit();
 }
+/** Empty this device's copy of everything (another account signed in here). The server copy is untouched. */
+export function resetLocal() {
+  for (const c of COLLECTIONS) { data.get(c)!.clear(); persist(c); }
+  dirty = new Set();
+  persistDirty();
+  try { localStorage.removeItem(SNAP_KEY); } catch { /* ignore */ }
+  snapSubs.forEach((f) => f());
+  emit();
+}
 export function markAllDirty() {
   for (const c of COLLECTIONS) for (const id of data.get(c)!.keys()) dirty.add(c + "/" + id);
   persistDirty();

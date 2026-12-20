@@ -9,6 +9,7 @@ import {
   clearDirty,
   commitMerged,
   markAllDirty,
+  resetLocal,
   mergeRemote,
   setOnChange,
   takeDirty,
@@ -145,12 +146,14 @@ export async function syncNow() {
 function onSession(session: Session | null) {
   set({ session, ready: true });
   if (!session) return;
-  // First sign-in on this device (or a different account): upload everything local.
-  if (localStorage.getItem(OWNER_KEY) !== session.user.id) {
+  const prev = localStorage.getItem(OWNER_KEY);
+  if (prev !== session.user.id) {
     localStorage.setItem(OWNER_KEY, session.user.id);
-    localStorage.removeItem(CURSOR_KEY);
-    localStorage.removeItem(CARD_HASH);
-    markAllDirty();
+    for (const k of [CURSOR_KEY, CARD_HASH, CODE_SENT, MY_CARDS, FLEET]) localStorage.removeItem(k);
+    // First sign-in ever on this device: upload what was made here before signing in.
+    // A different account than last time: start empty and pull theirs. Never copy one account's data into another.
+    if (prev === null) markAllDirty();
+    else resetLocal();
   }
   syncNow();
   loadMyCards();
@@ -229,6 +232,7 @@ export function clearResetFlag() {
 }
 
 export async function signOut() {
+  await syncNow().catch(() => undefined); // upload anything not sent yet before leaving
   await supabase?.auth.signOut();
 }
 
