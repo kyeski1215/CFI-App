@@ -1280,3 +1280,27 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .linksheet > .card { box-shadow: none; padding: 0; background: transparent; border: 0; }
 .gate-warn { text-align: left; background: var(--warn-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: grid; gap: 8px; margin-bottom: 12px; }
 .gate-warn .btn { justify-self: start; }
+/* Panel photo with tappable controls */
+.panelscroll { overflow-x: auto; overflow-y: hidden; border-radius: 14px; background: #111; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.panelview { position: relative; width: 100%; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; }
+@media (max-width: 700px) { .panelview { width: 200%; } }
+.panelview img { display: block; width: 100%; height: auto; pointer-events: none; }
+.pspot { position: absolute; padding: 0; margin: 0; background: transparent; border: 1.5px solid rgba(255,255,255,.28); border-radius: 6px; cursor: pointer; transition: background .15s, border-color .15s; }
+.panelview.quiet .pspot { border-color: transparent; }
+.pspot:hover { border-color: rgba(255,255,255,.7); }
+.pspot.picked { border: 2px solid #fff; background: rgba(255,255,255,.18); }
+.pspot.lit { border: 2.5px solid #ffd23f; background: rgba(255,210,63,.22); animation: spotpulse 1.4s ease-in-out infinite; }
+.pspot.right { border: 2.5px solid #4ade80; background: rgba(74,222,128,.3); }
+.pspot.wrong { border: 2.5px solid #ff6b6b; background: rgba(255,107,107,.3); }
+@keyframes spotpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,210,63,.6); } 50% { box-shadow: 0 0 0 6px rgba(255,210,63,0); } }
+@media (prefers-reduced-motion: reduce) { .pspot.lit { animation: none; } }
+.panelcap { font-size: 13.5px; }
+.panelcap b { color: var(--text); }
+.panelinfo { display: grid; gap: 4px; }
+.panelinfo h3 { margin: 0; }
+.findit { text-align: center; display: grid; gap: 6px; }
+.findit .fi-q { font-size: 20px; font-weight: 700; }
+.panel-entry { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
+.panel-entry img { width: 96px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
+.panel-entry span { display: grid; gap: 2px; }
+.flowstep.withpanel { min-height: 0; padding-top: 18px; padding-bottom: 18px; }

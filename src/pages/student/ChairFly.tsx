@@ -1,19 +1,21 @@
 // Chair fly tab: flows your instructor assigned, ones for the next lesson, and everything else by phase.
 // Open one and go through it a step at a time, saying each out loud, with your airplane's numbers filled in.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Bar } from "../../components/ui";
 import { flownThisWeek, markFlown, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 import { useStudentBase } from "../../lib/preview";
 import { fmtDate } from "../../lib/store";
-import { fill, GROUPS, guessPlane, planesWithProfiles, resolveFlows, runsSince, stepsFor, type Plane } from "../../lib/chairfly";
+import { fill, GROUPS, guessPlane, planesWithProfiles, resolveFlows, runsSince, spotsForStep, stepsFor, type Plane } from "../../lib/chairfly";
+import PanelView from "../../components/PanelView";
+import type { Panel, PanelSpot } from "../../data/aircraftProfiles";
 import { flowsFor, type Flow } from "../../data/flows";
 import { StudentGate } from "./shared";
 
 export default function ChairFly() {
   const { deck } = useParams(); // the flow id, when one is open
-  return <StudentGate title="Chair fly">{(c) => (deck ? <Run key={deck} c={c} id={deck} /> : <List c={c} />)}</StudentGate>;
+  return <StudentGate title="Chair fly">{(c) => (deck === "panel" ? <PanelPage c={c} /> : deck ? <Run key={deck} c={c} id={deck} /> : <List c={c} />)}</StudentGate>;
 }
 
 const groupsFor = (goal: string): Flow["group"][] => {
@@ -78,6 +80,13 @@ function List({ c }: { c: StudentCard }) {
           </label>
         )}
       </div>
+      {plane?.panel && (
+        <Link to={me + "/chairfly/panel"} className="card panel-entry">
+          <img src={plane.panel.img} alt="" />
+          <span><b>Know your panel</b><small className="muted">Tap around the {plane.name} panel, then practice finding each control.</small></span>
+          <span className="chev" aria-hidden="true">›</span>
+        </Link>
+      )}
       {todo.length + done.length > 0 && (
         <section className="card flowlist cf-assigned">
           <div className="row"><h3>{c.instructor ? `From ${instr}` : "Assigned to you"}</h3><span className="spacer" />{todo.length > 0 && <span className="pill p-warn">{todo.length} to do</span>}</div>
@@ -152,17 +161,121 @@ function Run({ c, id }: { c: StudentCard; id: string }) {
         </section>
       ) : (
         <>
-          <button type="button" className="card flowstep" onClick={() => setI(i + 1)} aria-label={`Step ${i + 1}: ${steps[i]}. Tap for the next step.`}>
+          <button type="button" className={"card flowstep" + (plane?.panel ? " withpanel" : "")} onClick={() => setI(i + 1)} aria-label={`Step ${i + 1}: ${steps[i]}. Tap for the next step.`}>
             <span className="fs-n">Step {i + 1}</span>
             <span className="fs-t">{steps[i]}</span>
             <span className="fs-hint">Say it out loud, then tap</span>
           </button>
+          {plane?.panel && <StepPanel key={i} panel={plane.panel} step={steps[i]} />}
           <div className="gradebar">
             <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}>Back</button>
             <button className="btn primary" onClick={() => setI(i + 1)}>{i === steps.length - 1 ? "Finish" : "Next"}</button>
           </div>
         </>
       )}
+    </>
+  );
+}
+
+const PANEL_KEY = "cfi.v1.cfpanel";
+/** Under each step: the panel photo with the controls that step uses lit up. Reach out and touch them. */
+function StepPanel({ panel, step }: { panel: Panel; step: string }) {
+  const [show, setShow] = useState(() => { try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; } });
+  const [picked, setPicked] = useState<PanelSpot | null>(null);
+  // The specific controls first; the big display (RPM, gauges) only leads when it's the only one.
+  const lit = spotsForStep(step, panel).sort((x, y) => Number(x.id === "pfd") - Number(y.id === "pfd"));
+  const toggle = () => { setShow(!show); try { localStorage.setItem(PANEL_KEY, show ? "0" : "1"); } catch { /* ignore */ } };
+  return (
+    <section className="card">
+      <div className="row">
+        <span className="small panelcap">
+          {picked ? <><b>{picked.label}</b> · {picked.what}</> : lit.length ? <>Reach out and touch: <b>{lit.map((s) => s.label).join(" · ")}</b></> : "Nothing on the panel for this one. Say it and move on."}
+        </span>
+        <span className="spacer" />
+        <button className="linkbtn small" onClick={toggle}>{show ? "Hide panel" : "Show panel"}</button>
+      </div>
+      {show && <PanelView panel={panel} lit={lit.map((s) => s.id)} picked={picked?.id} onTap={(s) => setPicked(picked?.id === s.id ? null : s)} />}
+    </section>
+  );
+}
+
+/** Know your panel: explore by tapping, then "find it" practice against the clock. */
+function PanelPage({ c }: { c: StudentCard }) {
+  const me = useStudentBase();
+  const [plane] = usePlane(c);
+  const [mode, setMode] = useState<"explore" | "find">("explore");
+  const [picked, setPicked] = useState<PanelSpot | null>(null);
+  const panel = plane?.panel;
+  if (!panel) return <div className="empty">No panel photo for this airplane yet. <Link to={me + "/chairfly"}>Back to chair fly</Link></div>;
+  return (
+    <>
+      <div className="row">
+        <Link to={me + "/chairfly"} className="linkbtn">‹ Chair fly</Link>
+      </div>
+      <div>
+        <h1>Know your panel</h1>
+        <div className="subtitle">{plane!.name}. Your airplane may differ a little: check it on your next preflight.</div>
+      </div>
+      <div className="chips kindtabs" role="tablist" aria-label="Mode">
+        <button role="tab" className="chip" aria-pressed={mode === "explore"} aria-selected={mode === "explore"} onClick={() => setMode("explore")}>Explore</button>
+        <button role="tab" className="chip" aria-pressed={mode === "find"} aria-selected={mode === "find"} onClick={() => setMode("find")}>Find it</button>
+      </div>
+      {mode === "explore" ? (
+        <>
+          <PanelView panel={panel} picked={picked?.id} onTap={setPicked} />
+          <div className="small muted">Swipe sideways to see the whole panel.</div>
+          <section className="card panelinfo">
+            {picked ? <><h3>{picked.label}</h3><div className="small">{picked.what}</div></> : <div className="small muted">Tap any outlined control to see what it is and when you use it.</div>}
+          </section>
+        </>
+      ) : (
+        <FindIt panel={panel} />
+      )}
+    </>
+  );
+}
+
+const shuffle = <T,>(a: T[]) => a.map((x) => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+function FindIt({ panel }: { panel: Panel }) {
+  const ROUND = Math.min(10, panel.spots.length);
+  const [order, setOrder] = useState(() => shuffle(panel.spots).slice(0, ROUND));
+  const [n, setN] = useState(0);
+  const [score, setScore] = useState(0);
+  const [miss, setMiss] = useState(false);
+  const [flash, setFlash] = useState<{ id: string; ok: boolean } | null>(null);
+  const [t0] = useState(() => Date.now());
+  const [secs, setSecs] = useState(0);
+  const timer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const q = order[n];
+  if (!q) {
+    return (
+      <section className="card donecard findit">
+        <h2>{score === ROUND ? "Perfect ✓" : `${score} of ${ROUND}`}</h2>
+        <p className="small muted">{secs}s. {score === ROUND ? "Now try it with your eyes closed, in the real airplane." : "Run it again until you get them all."}</p>
+        <div className="row"><span className="spacer" /><button className="btn primary" onClick={() => { setOrder(shuffle(panel.spots).slice(0, ROUND)); setN(0); setScore(0); setMiss(false); }}>Go again</button></div>
+      </section>
+    );
+  }
+  const tap = (s: PanelSpot) => {
+    if (flash) return;
+    const ok = s.id === q.id;
+    if (ok && !miss) setScore(score + 1);
+    setFlash({ id: ok ? s.id : q.id, ok });
+    if (!ok) setMiss(true);
+    timer.current = window.setTimeout(() => {
+      setFlash(null);
+      if (ok || miss) { setMiss(false); setN(n + 1); if (n + 1 >= ROUND) setSecs(Math.round((Date.now() - t0) / 1000)); }
+    }, ok ? 500 : 1100);
+  };
+  return (
+    <>
+      <section className="card findit">
+        <div className="small muted">{n + 1} of {ROUND} · {score} right</div>
+        <div className="fi-q">Touch the {q.label.replace(/^Yoke: .*/, "yoke buttons")}</div>
+        {miss && !flash && <div className="small muted">It's the one in red. Tap it.</div>}
+      </section>
+      <PanelView panel={panel} hideBoxes flash={flash ?? (miss ? { id: q.id, ok: false } : null)} onTap={tap} />
     </>
   );
 }

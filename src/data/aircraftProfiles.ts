@@ -4,6 +4,11 @@
 // An instructor's own edit to a flow (Resources → Chair fly) still wins over these.
 import { packFile } from "../lib/pack";
 
+/** A control on the panel photo. box is [left, top, width, height] in % of the photo. */
+export interface PanelSpot { id: string; label: string; what: string; box: [number, number, number, number]; /** Regex source: step text that means this control. */ keys: string }
+/** A photo of the airplane's panel with its controls marked, for chair flying and "find it" practice. */
+export interface Panel { img: string; spots: PanelSpot[] }
+
 export interface AircraftProfile {
   id: string;
   /** Carbureted or fuel-injected: decides carb heat vs fuel pump/alternate air in the general flows. */
@@ -17,6 +22,7 @@ export interface AircraftProfile {
   source: string;
   vspeeds: Record<string, string>;
   steps: Record<string, string[]>;
+  panel?: Panel;
 }
 
 export const AIRCRAFT_PROFILES: AircraftProfile[] = packFile<AircraftProfile[]>("aircraft-profiles", []);

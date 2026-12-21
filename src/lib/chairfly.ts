@@ -1,7 +1,7 @@
 // Chair fly: the flows students rehearse at home, your edits to them (and your school pack's), the
 // airplane and airport details that fill them in, and the flows you assign from a debrief.
 import { FLOWS, type Flow } from "../data/flows";
-import { AIRCRAFT_PROFILES, profileFor } from "../data/aircraftProfiles";
+import { AIRCRAFT_PROFILES, profileFor, type Panel, type PanelSpot } from "../data/aircraftProfiles";
 import { activePack } from "./pack";
 import { getProfile, saveProfile } from "./profile";
 import { all, newId, type BaseRec } from "./store";
@@ -10,7 +10,7 @@ export type FlowEdit = { name?: string; steps?: string[]; hidden?: boolean };
 export interface FlowSet { edits?: Record<string, FlowEdit>; custom?: Flow[] }
 /** Your home airport, for {home}, {tower}, {tpa} and {rwy} in a flow. */
 export interface FlowPlace { apt?: string; tower?: string; tpa?: string; rwy?: string }
-export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string>; profile?: string; source?: string; fuel?: "carb" | "injected" }
+export interface Plane { name: string; tails: string[]; vspeeds: Record<string, string>; profile?: string; source?: string; fuel?: "carb" | "injected"; panel?: Panel }
 export interface ChairAssign { id: string; flow: string; note?: string; date: string; lesson?: string }
 
 export const GROUPS: Flow["group"][] = ["Before flight", "Takeoff & landing", "Maneuvers", "Emergencies", "Instrument", "Commercial"];
@@ -139,6 +139,7 @@ export function planesWithProfiles(fleet: Plane[] = []): Plane[] {
       profile: p.id,
       source: p.source,
       fuel: p.fuel,
+      panel: p.panel,
     };
   });
   return [...out, ...fleet.filter((f) => !used.has(f))];
@@ -150,4 +151,12 @@ export function stepsFor(f: Flow & { stepsEdited?: boolean }, plane?: Plane | nu
   if (!f.stepsEdited && own) return { steps: own, fromPlane: true };
   // No carb heat in a fuel-injected airplane.
   return { steps: plane?.fuel === "injected" ? f.steps.filter((s) => !s.includes("{carbheat}")) : f.steps, fromPlane: false };
+}
+
+/** The panel controls a step talks about, e.g. "Mixture: full rich" → the mixture lever. */
+export function spotsForStep(step: string, panel?: Panel): PanelSpot[] {
+  if (!panel) return [];
+  return panel.spots.filter((s) => {
+    try { return new RegExp(s.keys, "i").test(step); } catch { return false; }
+  });
 }
