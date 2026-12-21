@@ -208,6 +208,11 @@ export function initSync() {
    address bar) can make Supabase drop the new sign-in a moment later. We note when that happens so the
    sign-in screen can say so and offer a clean reset. */
 const BOUNCE_KEY = "cfi.v1.bounced";
+// Other open tabs of the app reload when this one signs in or out, so no tab keeps an old sign-in
+// (or an older version of the app) that could sign everyone out when it tries to refresh it.
+const tabs: BroadcastChannel | null = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("dg-auth") : null;
+if (tabs) tabs.onmessage = () => window.location.reload();
+const tellTabs = (what: "in" | "out") => { try { tabs?.postMessage(what); } catch { /* ignore */ } };
 let signedInAt = 0;
 let leaving = false;
 export const wasBounced = () => { try { return !!sessionStorage.getItem(BOUNCE_KEY); } catch { return false; } };
@@ -230,6 +235,7 @@ export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   signedInAt = Date.now();
+  tellTabs("in");
 }
 export async function signUp(email: string, password: string) {
   if (!supabase) throw new Error("Sync isn't configured");
@@ -271,6 +277,7 @@ export async function signOut() {
   leaving = true;
   try { sessionStorage.removeItem(BOUNCE_KEY); } catch { /* ignore */ }
   await supabase?.auth.signOut();
+  tellTabs("out");
 }
 
 /** Asks the student-summary Edge Function for AI strengths / needs-work drawn from the lesson log. */
