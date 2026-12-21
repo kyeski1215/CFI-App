@@ -121,7 +121,7 @@ function Item({ i, done, onOpen, onToggle }: { i: CourseItem; done: boolean; onO
   );
 }
 
-/** Course · All videos & links · Aircraft: everything to study from, in one tab. */
+/** Course · Library · Aircraft: everything to study from, in one tab. */
 function CourseNav() {
   const pv = usePreview();
   const fleet = useSharedFleet().items;
@@ -129,7 +129,7 @@ function CourseNav() {
   return (
     <div className="chips kindtabs" role="tablist" aria-label="Course">
       <button role="tab" className="chip" aria-pressed aria-selected>Course</button>
-      <Link role="tab" className="chip" to="/resources?tab=library">All videos & links</Link>
+      <Link role="tab" className="chip" to="/resources?tab=library">Library</Link>
       {fleet.length > 0 && <Link role="tab" className="chip" to="/resources?tab=aircraft">Aircraft</Link>}
     </div>
   );

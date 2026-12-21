@@ -34,7 +34,7 @@ export default function Resources() {
   const tabs = (
     <div className="chips kindtabs" role="tablist" aria-label="Resources">
       <button role="tab" className="chip" aria-pressed={tab === "course"} aria-selected={tab === "course"} onClick={() => go("course")}>Course</button>
-      <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => go("library")}>All videos & links</button>
+      <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => go("library")}>Library</button>
       {!isStudent && <button role="tab" className="chip" aria-pressed={tab === "chairfly"} aria-selected={tab === "chairfly"} onClick={() => go("chairfly")}>Chair fly</button>}
       {showAircraft && <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => go("aircraft")}>Aircraft</button>}
     </div>
@@ -130,7 +130,7 @@ function Library({ items, title, editable, note, tabs }: { items: Item[]; title:
         <div>
           <h1>{title}</h1>
         </div>
-        {editable && <button className="btn primary" onClick={() => setEditing("new")}>+ Add video or link</button>}
+        {editable && <button className="btn primary" onClick={() => setEditing("new")}>+ Add</button>}
       </header>
       {tabs}
 
@@ -148,7 +148,7 @@ function Library({ items, title, editable, note, tabs }: { items: Item[]; title:
 
       {shown.length === 0 && (
         <div className="empty">
-          {ql ? "Nothing matches that search." : editable ? `No ${rating} videos or links yet. Tap “+ Add video or link” and pick ${rating}.` : "Nothing here yet."}
+          {ql ? "Nothing matches that search." : editable ? `No ${rating} videos or links yet. Tap “+ Add” and pick ${rating}.` : "Nothing here yet."}
         </div>
       )}
 
@@ -338,7 +338,7 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
                   </div>
                 );
                 if (!editable) return body;
-                // Swipe a topic left to remove it, with Undo. Its videos stay under All videos & links.
+                // Swipe a topic left to remove it, with Undo. Its videos stay in the Library.
                 const drop = () => {
                   const before = ownCourseEdits(rating);
                   if (isMine(rating, t.key)) removeCustom(rating, t.key); else hideKey(rating, t.key);
@@ -365,7 +365,7 @@ function Course({ items, tabs, editable, ratings, edits }: { items: Item[]; tabs
       {naming && <NameSheet rating={rating} {...naming} onClose={() => setNaming(null)} />}
       {removing && (
         <Modal title={`Remove ${removing.kind}?`} onClose={() => setRemoving(null)}>
-          <div className="small"><b>{removing.name}</b> comes out of your {rating} course and your students'.{removing.vids ? ` Its ${removing.vids} video${removing.vids === 1 ? "" : "s"} stay under All videos & links.` : ""} You can put it back from the bottom of the course.</div>
+          <div className="small"><b>{removing.name}</b> comes out of your {rating} course and your students'.{removing.vids ? ` Its ${removing.vids} video${removing.vids === 1 ? "" : "s"} stay in the Library.` : ""} You can put it back from the bottom of the course.</div>
           <div className="row"><span className="spacer" /><button className="btn" onClick={() => setRemoving(null)}>Cancel</button><button className="btn danger" onClick={() => { hideKey(rating, removing.key); setRemoving(null); }}>Remove</button></div>
         </Modal>
       )}
