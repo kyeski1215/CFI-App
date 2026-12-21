@@ -166,9 +166,21 @@ export function initSync() {
   setOnChange(() => scheduleSync());
   if (!supabase) return;
   loadSharedLibrary(); // readable even before sign-in
-  supabase.auth.getSession().then(({ data }) => onSession(data.session), () => set({ ready: true }));
+  supabase.auth.getSession().then(({ data }) => {
+    // A used ?code= from an email link left in the address bar makes every reload try (and fail) to use it again.
+    const u = new window.URL(window.location.href);
+    if (["code", "error", "error_code", "error_description"].some((p) => u.searchParams.has(p))) {
+      for (const p of ["code", "error", "error_code", "error_description"]) u.searchParams.delete(p);
+      window.history.replaceState(null, "", u.toString());
+    }
+    onSession(data.session);
+  }, () => set({ ready: true }));
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
+      if (!leaving && (signedInAt && Date.now() - signedInAt < 60_000 || state.session)) {
+        try { sessionStorage.setItem(BOUNCE_KEY, "1"); } catch { /* ignore */ }
+      }
+      leaving = false;
       applyPack(null);
       try { localStorage.removeItem(MY_CARDS); localStorage.removeItem(FLEET); } catch { /* ignore */ }
       fleetState = { items: [], loaded: false };
@@ -191,10 +203,33 @@ export function initSync() {
   window.setInterval(() => document.visibilityState === "visible" && syncNow(), 60_000);
 }
 
+/* ---- unexpected sign-outs ----
+   A stale sign-in saved in this browser (a deleted account, an old tab, a used confirmation link in the
+   address bar) can make Supabase drop the new sign-in a moment later. We note when that happens so the
+   sign-in screen can say so and offer a clean reset. */
+const BOUNCE_KEY = "cfi.v1.bounced";
+let signedInAt = 0;
+let leaving = false;
+export const wasBounced = () => { try { return !!sessionStorage.getItem(BOUNCE_KEY); } catch { return false; } };
+/** Forget every saved sign-in in this browser (not the app's data) and reload. */
+export function resetSignIn() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("sb-")) localStorage.removeItem(k);
+    sessionStorage.removeItem(BOUNCE_KEY);
+  } catch { /* ignore */ }
+  const u = new window.URL(window.location.href);
+  for (const p of ["code", "error", "error_code", "error_description"]) u.searchParams.delete(p);
+  window.history.replaceState(null, "", u.toString());
+  window.location.reload();
+}
+
 export async function signIn(email: string, password: string) {
   if (!supabase) throw new Error("Sync isn't configured");
+  // Clear anything left from an earlier account first so it can't sign the new one out.
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("sb-") && k.endsWith("-code-verifier")) localStorage.removeItem(k); } catch { /* ignore */ }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  signedInAt = Date.now();
 }
 export async function signUp(email: string, password: string) {
   if (!supabase) throw new Error("Sync isn't configured");
@@ -233,6 +268,8 @@ export function clearResetFlag() {
 
 export async function signOut() {
   await syncNow().catch(() => undefined); // upload anything not sent yet before leaving
+  leaving = true;
+  try { sessionStorage.removeItem(BOUNCE_KEY); } catch { /* ignore */ }
   await supabase?.auth.signOut();
 }
 

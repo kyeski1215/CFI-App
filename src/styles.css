@@ -1278,3 +1278,5 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .btn.linkbtn-student { background: var(--accent-soft) !important; color: var(--accent); border-color: transparent; font-weight: 700; }
 .btn.linkbtn-student.on { background: var(--good-soft) !important; color: var(--good); }
 .linksheet > .card { box-shadow: none; padding: 0; background: transparent; border: 0; }
+.gate-warn { text-align: left; background: var(--warn-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; display: grid; gap: 8px; margin-bottom: 12px; }
+.gate-warn .btn { justify-self: start; }
