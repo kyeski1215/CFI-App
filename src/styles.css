@@ -681,7 +681,7 @@ h3:has(> .ichip), .row:has(> h3 > .ichip) h3 { display: inline-flex; align-items
 @media (max-width: 480px) { .plesson > summary .mdate { display: none; } }
 .plesson .ln.ldone { text-decoration: none; color: var(--good); }
 .kindtabs { display: flex; width: 100%; margin-bottom: 10px; }
-.kindtabs .chip { flex: 1; font-size: 14px; padding: 8px 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kindtabs .chip { flex: 1 1 auto; font-size: 14px; padding: 8px 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kindtabs .chip .muted { font-weight: 500; margin-left: 4px; }
 
 /* reg logger: the selection card floats above the tab bar instead of a full-width bar under it */
@@ -1304,3 +1304,46 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .panel-entry img { width: 96px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
 .panel-entry span { display: grid; gap: 2px; }
 .flowstep.withpanel { min-height: 0; padding-top: 18px; padding-bottom: 18px; }
+/* Student Today: one lesson, one next thing, what to fix */
+.tdhead { display: flex; align-items: center; gap: 12px; }
+.tdhead > div { flex: 1; min-width: 0; }
+.tdhead h1 { font-size: 27px; line-height: 1.15; }
+.tdhead small { color: var(--muted); font-size: 14px; }
+.tdhero { border: 0; text-align: left; font: inherit; width: 100%; cursor: pointer; gap: 8px; padding: 20px; }
+.tdhero .nh-t { font-size: 26px; text-wrap: balance; }
+.tdhero .nh-s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.4; }
+.nh-go { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-top: 6px; }
+.nh-go .chev { color: inherit; width: 7px; }
+.tdsec { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.tdsec h2 { font-size: 19px; margin: 0; }
+.tdsegs { display: flex; gap: 4px; }
+.tdsegs i { width: 18px; height: 6px; border-radius: 3px; background: var(--chev); }
+.tdsegs i.on { background: var(--good); }
+.taskic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.taskic svg { width: 21px; height: 21px; }
+.tdtask { gap: 16px; }
+.tdtop { display: flex; gap: 14px; align-items: flex-start; }
+.tdtop > div { display: grid; gap: 2px; min-width: 0; }
+.tdtop small, .tdrow small, .tdfix small, .tdcourse small { color: var(--muted); font-size: 13px; }
+.tdtop b { font-size: 18px; line-height: 1.3; }
+.tdtop div > span { font-size: 14.5px; color: var(--muted); }
+.tdacts { display: flex; gap: 10px; }
+.tdacts .btn { min-height: 46px; }
+.tdacts .btn.primary { flex: 1; font-size: 16px; }
+.tdthen { display: grid; }
+.tdrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 4px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
+.tdrow > span:nth-child(2) { flex: 1; min-width: 0; display: grid; }
+.tdrow b { font-weight: 600; font-size: 15.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tdrow .taskic { width: 34px; height: 34px; border-radius: 10px; background: var(--fill); color: var(--muted); }
+.tdrow .taskic svg { width: 18px; height: 18px; }
+.tdcirc { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--chev); flex: none; }
+.tddone summary { color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px; }
+.tddone .row { padding: 6px 4px; color: var(--muted); }
+.tdready { flex-direction: row !important; align-items: center; font-weight: 600; }
+.tdready .taskic { background: var(--good-soft); color: var(--good); }
+.tdfix { text-decoration: none; color: inherit; gap: 14px; }
+.tdfix > span { display: grid; gap: 2px; }
+.tdnote { font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tdcourse { flex-direction: row !important; align-items: center; gap: 14px; text-decoration: none; color: inherit; padding: 10px !important; }
+.tdcourse img { width: 116px; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; flex: none; background: var(--fill); }
+.tdcourse > span:last-child { display: grid; gap: 2px; min-width: 0; }

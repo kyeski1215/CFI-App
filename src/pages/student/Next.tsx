@@ -1,20 +1,19 @@
 // Student side, first tab: get ready for the next lesson.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import BriefingCard from "../../components/BriefingCard";
-import { Avatar } from "../../components/ui";
+import { Chevron } from "../../components/ui";
 import { togglePrep, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 
 import { MODULE_RE, syllabusGround } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
-import { AskSheet, StudentGate, firstOf, instructorName, markBriefSeen, openFlags, useCelebrateWhenDone } from "./shared";
+import { AskSheet, StudentGate, firstOf, instructorName, flagList, markBriefSeen, useCelebrateWhenDone } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
-import { courseFor, isYoutube, nextUnwatched, useCourseItems } from "../../lib/course";
-import { ratingsForGoal } from "../../lib/library";
+import { courseFor, nextUnwatched, useCourseItems } from "../../lib/course";
+import { ratingsForGoal, youtubeId } from "../../lib/library";
 import { resolveFlows, runsSince } from "../../lib/chairfly";
 import { flowsFor } from "../../data/flows";
-import { useMemo } from "react";
 
 type Prep = { key: string; title: string; sub?: string; kind: "Read" | "Study" | "Watch" | "Do" | "Quiz"; href?: string; to?: string; module?: string };
 
@@ -37,8 +36,18 @@ export default function Next() {
   return <StudentGate title="Next lesson">{(c) => <NextBody c={c} />}</StudentGate>;
 }
 
-type Todo = Prep & { done: boolean; toggle?: () => void; onOpen?: () => void; icon: string };
+type Todo = Prep & { done: boolean; tag: string; icon: keyof typeof ICONS; go: string; toggle?: () => void; onOpen?: () => void };
+const ICONS = {
+  play: "M8 5.5v13l10.5-6.5z",
+  book: "M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 21H19",
+  plane: "M21 3L3 10.5l7 3.5 3.5 7zM10 14l4-4",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+};
+const TaskIcon = ({ n }: { n: keyof typeof ICONS }) => (
+  <span className={"taskic " + n} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[n]} /></svg></span>
+);
 
+/** One lesson, one thing to do, what to fix from last time. Everything else waits its turn. */
 function NextBody({ c }: { c: StudentCard }) {
   const me = useStudentBase();
   const { act, update } = useActivity(c);
@@ -51,95 +60,123 @@ function NextBody({ c }: { c: StudentCard }) {
   // The seen marker for the "new" dot on the Today tab.
   useEffect(() => { markBriefSeen(c); }, [c]);
 
-  // One list: the lesson plan and ground work, your homework, the next course video, chair-fly flows.
+  const planKey = b ? `${b.key ?? b.title}|plan` : "";
+  // Reading the plan isn't a chore on the list: opening it from the lesson card counts.
+  const openPlan = () => { setPlan(true); if (!act.prep?.[planKey]) update(togglePrep(planKey)); };
+
   const todos: Todo[] = [];
   for (const p of prepItems(c, me)) {
-    const icon = p.kind === "Watch" ? "▶" : p.module ? "📘" : p.kind === "Do" ? "✓" : "📄";
-    todos.push({ ...p, icon, done: !!act.prep?.[p.key], toggle: () => update(togglePrep(p.key)),
-      onOpen: p.key.endsWith("|plan") ? () => setPlan(true) : p.module ? () => setModule(p) : undefined });
+    if (p.key === planKey) continue;
+    const base = { ...p, done: !!act.prep?.[p.key], toggle: () => update(togglePrep(p.key)) };
+    if (p.module) todos.push({ ...base, title: p.title.replace(/^(?:(?:start|finish|study|review)\s+)?(?:G\d+\w*|Regs)\s*·\s*/i, ""), sub: undefined, tag: "Ground study", icon: "book", go: "Open", onOpen: () => setModule(p) });
+    else if (p.href) todos.push({ ...base, sub: undefined, tag: p.sub === "Video" ? "Video" : "Reading", icon: p.sub === "Video" ? "play" : "book", go: p.sub === "Video" ? "Watch" : "Read" });
+    else todos.push({ ...base, sub: undefined, tag: "Homework", icon: p.kind === "Do" ? "check" : "book", go: "Mark done" });
   }
-  if (up) todos.push({ key: "course:" + up.item.url, title: `Watch: ${up.topic.name}`, sub: `${up.course} course · ${up.section.name}`, kind: "Watch", icon: isYoutube(up.item.url) ? "▶" : "📄",
-    href: up.item.url, done: false, toggle: () => update(markWatched(up.item.url)), onOpen: () => update(markWatched(up.item.url)) });
-  for (const f of fly) todos.push({ key: "fly:" + f.f.id, title: `Chair fly: ${f.f.name}`, sub: f.sub, kind: "Do", icon: "✈", to: me + "/chairfly/" + f.f.id, done: f.done });
-  const done = todos.filter((x) => x.done).length;
-  const ordered = [...todos.filter((x) => !x.done), ...todos.filter((x) => x.done)];
-  const flagsOpen = openFlags(c, act);
-  useCelebrateWhenDone(done, todos.length, "You're ready for your next lesson", b ? b.title : undefined, "✈️");
+  for (const f of fly) todos.push({ key: "fly:" + f.f.id, title: f.f.name, sub: f.sub, kind: "Do", tag: "Chair fly", icon: "plane", go: "Fly it", to: me + "/chairfly/" + f.f.id, done: f.done });
+  const left = todos.filter((x) => !x.done);
+  const finished = todos.filter((x) => x.done);
+  const [first, ...rest] = left;
+  const flags = flagList(c).filter(([, w]) => !act.reviewed?.[w.key]).map(([, w]) => w);
+  // Ones your instructor wrote something about say the most, so they lead.
+  const fix = [...flags.filter((w) => w.note), ...flags.filter((w) => !w.note)].slice(0, 2);
+  useCelebrateWhenDone(finished.length, todos.length, "You're ready for your next lesson", b ? b.title : undefined, "✈️");
   const n = streak(act);
+  const yt = up ? youtubeId(up.item.url) : null;
+
+  const open = (p: Todo, cls: string, body: ReactNode) =>
+    p.href ? <a className={cls} href={p.href} target="_blank" rel="noreferrer">{body}</a>
+      : p.to ? <Link className={cls} to={p.to}>{body}</Link>
+      : <button type="button" className={cls} onClick={p.onOpen ?? p.toggle}>{body}</button>;
 
   return (
     <>
-      {c.school && (
-        <div className="schoolbar">
-          {c.school.logo && <img src={c.school.logo} alt="" />}
-          <span>{c.school.name ?? ""}{c.school.name ? " · " : ""}with {instructorName(c)}</span>
+      <div className="tdhead">
+        <div>
+          <h1>Hi {firstOf(c.name)}</h1>
+          <small>{c.school?.name ? `${c.school.name} · ` : ""}{c.goal}{c.instructor ? ` with ${c.instructor.split(" ")[0]}` : ""}</small>
         </div>
-      )}
-      <div className="hello">
-        <Avatar name={c.name} goal={c.goal} size={46} />
-        <div className="greet"><small>{[c.goal, c.stage].filter(Boolean).join(" · ")}</small><h1>Hi {firstOf(c.name)}</h1></div>
         {n > 0 && <span className="streak" title="Days in a row you've studied">🔥 {n}</span>}
       </div>
 
       {b ? (
-        <section className="nexthero">
-          <div className="nh-k">Your next lesson{b.stage ? ` · ${b.stage}` : ""}</div>
-          <div className="nh-t">{b.title}</div>
-          {b.scenario && <div className="nh-s clamp1">{b.scenario}</div>}
-        </section>
+        <button type="button" className="nexthero tdhero" onClick={openPlan}>
+          <span className="nh-k">Next lesson</span>
+          <span className="nh-t">{b.title}</span>
+          {b.scenario && <span className="nh-s">{b.scenario}</span>}
+          <span className="nh-go">See the plan <Chevron /></span>
+        </button>
       ) : (
         <div className="card small">{instructorName(c)} hasn't set your next lesson yet.</div>
       )}
 
       {todos.length > 0 && (
-        <section className="card prepcard">
+        <section className="tdsec">
           <div className="row">
-            <h3>{done === todos.length ? "You're ready ✓" : "Before your next lesson"}</h3>
+            <h2>{first ? "Do this next" : "You're ready"}</h2>
             <span className="spacer" />
-            <span className="small muted">{done} of {todos.length} done</span>
+            <span className="tdsegs" role="img" aria-label={`${finished.length} of ${todos.length} done`}>{todos.map((x, i) => <i key={x.key} className={i < finished.length ? "on" : ""} />)}</span>
           </div>
-          <span className="nh-bar prepbar"><i style={{ width: (done / todos.length) * 100 + "%" }} /></span>
-          {ordered.map((p, i) => {
-            const label = <><span>{p.title}</span>{p.sub && <small>{p.sub}</small>}</>;
-            return (
-              <div key={p.key} className={"preprow" + (p.done ? " on" : "")}>
-                {p.toggle ? (
-                  <button className="tick" role="checkbox" aria-checked={p.done} aria-label={(p.done ? "Done: " : "Mark done: ") + p.title} onClick={p.toggle}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
-                  </button>
-                ) : <span className={"tick num" + (p.done ? " on" : "")} aria-hidden="true">{p.done ? "✓" : i + 1}</span>}
-                {p.href ? <a className="pt" href={p.href} target="_blank" rel="noreferrer" onClick={p.onOpen}>{label}</a>
-                  : p.to ? <Link className="pt" to={p.to}>{label}</Link>
-                  : <button className="pt linkish" onClick={p.onOpen}>{label}</button>}
-                <span className="prep-ic" aria-hidden="true">{p.icon}</span>
+          {first ? (
+            <div className="card tdtask">
+              <div className="tdtop">
+                <TaskIcon n={first.icon} />
+                <div><small>{first.tag}</small><b>{first.title}</b>{first.sub && <span>{first.sub}</span>}</div>
               </div>
-            );
-          })}
+              <div className="tdacts">
+                {open(first, "btn primary", first.go)}
+                {first.toggle && first.go !== "Mark done" && <button type="button" className="btn" onClick={first.toggle}>Done</button>}
+              </div>
+            </div>
+          ) : (
+            <div className="card tdready"><TaskIcon n="check" /><span>Everything for your next lesson is done.</span></div>
+          )}
+          {rest.length > 0 && (
+            <div className="tdthen">
+              {rest.map((p) => <div key={p.key}>{p.go === "Mark done"
+                ? <button type="button" className="tdrow" onClick={p.toggle} aria-label={"Mark done: " + p.title}><TaskIcon n={p.icon} /><span><b>{p.title}</b><small>{p.tag}</small></span><i className="tdcirc" aria-hidden="true" /></button>
+                : open(p, "tdrow", <><TaskIcon n={p.icon} /><span><b>{p.title}</b><small>{p.tag}</small></span><Chevron /></>)}</div>)}
+            </div>
+          )}
+          {finished.length > 0 && (
+            <details className="tddone">
+              <summary>{finished.length} done</summary>
+              {finished.map((p) => (
+                <div key={p.key} className="row small">
+                  <span className="clamp1">{p.title}</span><span className="spacer" />
+                  {p.toggle && <button type="button" className="linkbtn" onClick={p.toggle}>Undo</button>}
+                </div>
+              ))}
+            </details>
+          )}
         </section>
       )}
 
-      {flagsOpen > 0 && (
-        <Link className="card flagline" to={me + "/review?tab=work"}>
-          <span className="dot y" aria-hidden="true" />
-          <span><b>{flagsOpen} flagged item{flagsOpen === 1 ? "" : "s"} to review</b><small>From your last lessons</small></span>
-          <span aria-hidden="true">›</span>
-        </Link>
+      {fix.length > 0 && (
+        <section className="tdsec">
+          <div className="row"><h2>Fix from last time</h2><span className="spacer" />
+            <Link className="linkbtn" to={me + "/review?tab=work"}>{flags.length > fix.length ? `All ${flags.length}` : "Review"}</Link></div>
+          <Link className="card tdfix" to={me + "/review?tab=work"}>
+            {fix.map((w) => <span key={w.key}><b>{w.title}</b>{w.note ? <span className="tdnote">{w.note}</span> : <small>{w.when}</small>}</span>)}
+          </Link>
+        </section>
       )}
 
-      <div className="row small muted todaylinks">
-        <Link to={me + "/learn"}>Course</Link> · <Link to={me + "/chairfly"}>All chair-fly flows</Link>
-      </div>
+      {up && (
+        <section className="tdsec">
+          <div className="row"><h2>Continue the course</h2><span className="spacer" /><Link className="linkbtn" to={me + "/learn"}>Open course</Link></div>
+          <a className="card tdcourse" href={up.item.url} target="_blank" rel="noreferrer" onClick={() => update(markWatched(up.item.url))}>
+            {yt ? <img src={`https://i.ytimg.com/vi/${yt}/mqdefault.jpg`} alt="" loading="lazy" /> : <TaskIcon n="book" />}
+            <span><b>{up.topic.name}</b><small>{up.section.name}</small></span>
+          </a>
+        </section>
+      )}
 
       {plan && b && (
         <div className="scrim" onClick={(e) => e.target === e.currentTarget && setPlan(false)}>
           <div className="modal" role="dialog" aria-modal="true" aria-label="Lesson plan">
             <div className="row"><h2>Lesson plan</h2><span className="spacer" /><button className="btn sm" onClick={() => setPlan(false)}>Close</button></div>
             <BriefingCard b={b} />
-            <div className="row">
-              <button className="btn" onClick={() => { setPlan(false); setAsking(true); }}>Ask a question</button>
-              <span className="spacer" />
-              {!act.prep?.[`${b.key ?? b.title}|plan`] && <button className="btn primary" onClick={() => { update(togglePrep(`${b.key ?? b.title}|plan`)); setPlan(false); }}>Mark as read</button>}
-            </div>
+            <button className="btn" onClick={() => { setPlan(false); setAsking(true); }}>Ask a question</button>
           </div>
         </div>
       )}
