@@ -90,12 +90,13 @@ function NextBody({ c }: { c: StudentCard }) {
 
   return (
     <>
+      <div className="lkhero">
       <div className="tdhead">
         <div>
           <h1>Hi {firstOf(c.name)}</h1>
           <small>{c.school?.name ? `${c.school.name} · ` : ""}{c.goal}{c.instructor ? ` with ${c.instructor.split(" ")[0]}` : ""}</small>
         </div>
-        {n > 0 && <span className="streak" title="Days in a row you've studied">🔥 {n}</span>}
+        {n > 0 && <span className="streak" title="Days in a row you've studied"><span className="lkemo">🔥 </span>{n}<span className="lknew"> day{n === 1 ? "" : "s"} in a row</span></span>}
       </div>
 
       {b ? (
@@ -108,6 +109,8 @@ function NextBody({ c }: { c: StudentCard }) {
       ) : (
         <div className="card small">{instructorName(c)} hasn't set your next lesson yet.</div>
       )}
+      </div>
+      <div className="lksheet">
 
       {todos.length > 0 && (
         <section className="tdsec">
@@ -170,6 +173,8 @@ function NextBody({ c }: { c: StudentCard }) {
           </a>
         </section>
       )}
+
+      </div>
 
       {plan && b && (
         <div className="scrim" onClick={(e) => e.target === e.currentTarget && setPlan(false)}>

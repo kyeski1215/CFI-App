@@ -1347,3 +1347,6 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 .tdcourse { flex-direction: row !important; align-items: center; gap: 14px; text-decoration: none; color: inherit; padding: 10px !important; }
 .tdcourse img { width: 116px; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; flex: none; background: var(--fill); }
 .tdcourse > span:last-child { display: grid; gap: 2px; min-width: 0; }
+
+/* Two-button switches (Single/Multi-engine, Short/Full) share the .seg name with lesson-note sections: keep them side by side. */
+.seg:not(.segs .seg) { flex-direction: row; display: inline-flex; border: 0; border-radius: 10px; background: var(--fill); padding: 2px; }

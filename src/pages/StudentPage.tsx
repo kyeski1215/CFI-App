@@ -74,13 +74,16 @@ export default function StudentPage() {
   const setTab = (t: Tab) => setParams({ tab: t }, { replace: true });
 
   return (
-    <div className="page">
+    <div className={"page lkstudent" + (tab === "Overview" ? "" : " lkinner") + (tab === "Log" && s.logDraft ? " lklogging" : "")}>
+      <div className="lkmap">
       <div className="row" style={{ flexWrap: "nowrap" }}>
         <BackLink to="/students" label="Roster" />
         <span className="spacer" />
         {!s.guest && <LinkButton s={s} update={update} />}
         <Link className="btn sm" to={`/preview/${s.id}`}>Preview</Link>
       </div>
+      </div>
+      <div className="lksheet">
       <ProfileHeader s={s} />
       {s.guest && <div className="guestnote small">Not your student{s.guestCfi ? ` · ${s.guestCfi}'s student` : ""}. Log lessons and notes here; they stay out of your roster numbers.</div>}
       <div className="pbtns">
@@ -125,6 +128,7 @@ export default function StudentPage() {
       {tab === "Syllabus" && <Syllabus s={s} update={update} />}
       {tab === "ACS" && <Ground s={s} update={update} />}
       {tab === "Mocks" && <StudentMocks s={s} />}
+      </div>
       </div>
     </div>
   );
@@ -470,7 +474,7 @@ function LinkButton({ s, update }: P) {
   return (
     <>
       <button className={"btn sm linkbtn-student" + (linked ? " on" : "")} onClick={() => setOpen(true)}>
-        {linked ? "✓ Student app linked" : "📲 Link student app"}
+        {linked ? <><span className="lkemo">✓ </span>Student app linked</> : <><span className="lkemo">📲 </span>Link student app</>}
       </button>
       {open && (
         <Modal title={`${firstName(s.name)}'s student app`} onClose={() => setOpen(false)}>

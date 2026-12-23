@@ -6,11 +6,13 @@ import { ToastProvider } from "./components/ui";
 import { initSync } from "./lib/sync";
 import { initUpdates } from "./lib/updates";
 import "./styles.css";
-import { applyAccent, applyTheme } from "./lib/theme";
+import "./look.css";
+import { applyAccent, applyLook, applyTheme } from "./lib/theme";
 import { initMigrations } from "./lib/migrate";
 import { guardFixedBars, lockScrollUnderSheets } from "./lib/fixedBars";
 
 applyAccent();
+applyLook();
 applyTheme();
 initSync();
 initMigrations();

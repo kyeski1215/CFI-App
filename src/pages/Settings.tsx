@@ -9,7 +9,7 @@ import SegDefaults from "../components/SegDefaults";
 import ExaminerKey from "../components/ExaminerKey";
 import PackCard from "../components/PackCard";
 import { DEFAULT_STARTER } from "../lib/starter";
-import { ACCENTS, setAccent, setTheme, useAccent, useTheme, type ThemeMode } from "../lib/theme";
+import { ACCENTS, setAccent, setLook, setTheme, useAccent, useLook, useTheme, type Look, type ThemeMode } from "../lib/theme";
 import { checkForUpdate, forceRefresh } from "../lib/updates";
 import { logoFromFile, saveProfile, useProfile } from "../lib/profile";
 
@@ -24,6 +24,7 @@ export default function Settings({ student = false }: { student?: boolean }) {
   const [legacy, setLegacy] = useState("");
   const accent = useAccent();
   const theme = useTheme();
+  const look = useLook();
   const profile = useProfile();
   const logoRef = useRef<HTMLInputElement>(null);
 
@@ -70,6 +71,18 @@ export default function Settings({ student = false }: { student?: boolean }) {
       <ExaminerKey />
       </>}
 
+      {!student && (
+        <section className="card">
+          <h3>Try the new look</h3>
+          <div className="chips kindtabs" role="radiogroup" aria-label="App look">
+            {([["classic", "Classic"], ["new", "New look"]] as [Look, string][]).map(([v, label]) => (
+              <button key={v} type="button" role="radio" className="chip" aria-checked={look === v} aria-pressed={look === v} onClick={() => setLook(v)}>{label}</button>
+            ))}
+          </div>
+          <div className="small muted">Only changes this device. Your students still see Classic.</div>
+        </section>
+      )}
+
       <section className="card">
         <h3>Appearance</h3>
         <div className="chips kindtabs" role="radiogroup" aria-label="Light or dark mode">
@@ -80,7 +93,7 @@ export default function Settings({ student = false }: { student?: boolean }) {
         <div className="small muted">Automatic follows your phone's light or dark setting.</div>
       </section>
 
-      <section className="card">
+      {look !== "new" && <section className="card">
         <h3>App color</h3>
         <div className="small muted">Buttons, tabs and highlights use this one color.{student ? "" : " Pick your school's color."}</div>
         <div className="swatches" role="radiogroup" aria-label="App color">
@@ -89,7 +102,7 @@ export default function Settings({ student = false }: { student?: boolean }) {
               style={{ ["--c" as string]: a.light, ["--cd" as string]: a.dark }} onClick={() => setAccent(a.id)} />
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="card">
         <h3>{student ? "Account" : "Sync across devices"}</h3>

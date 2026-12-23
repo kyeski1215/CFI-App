@@ -27,6 +27,23 @@ export function setAccent(id: string) {
 }
 export const useAccent = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), read);
 
+/* ---- the redesign, off unless turned on for this device (Settings) ---- */
+export type Look = "classic" | "new";
+const LOOK_KEY = "cfi.v1.look";
+const lookSubs = new Set<() => void>();
+const readLook = (): Look => { try { return localStorage.getItem(LOOK_KEY) === "new" ? "new" : "classic"; } catch { return "classic"; } };
+export function applyLook() {
+  if (readLook() === "new") document.documentElement.setAttribute("data-look", "new");
+  else document.documentElement.removeAttribute("data-look");
+}
+export function setLook(v: Look) {
+  try { localStorage.setItem(LOOK_KEY, v); } catch { /* private mode */ }
+  applyLook();
+  applyTheme();
+  lookSubs.forEach((f) => f());
+}
+export const useLook = () => useSyncExternalStore((f) => (lookSubs.add(f), () => lookSubs.delete(f)), readLook);
+
 /* ---- light / dark: follow the phone, or force one ---- */
 export type ThemeMode = "auto" | "light" | "dark";
 const THEME_KEY = "cfi.v1.theme";
@@ -40,7 +57,8 @@ export function applyTheme(mode: ThemeMode = readTheme()) {
   // The phone's status bar color follows the same choice.
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const isDarkMeta = (m.getAttribute("media") ?? "").includes("dark");
-    m.content = mode === "auto" ? (isDarkMeta ? "#11100f" : "#f7f5f2") : mode === "dark" ? "#11100f" : "#f7f5f2";
+    const [lt, dk] = readLook() === "new" ? ["#f1f2ed", "#151b17"] : ["#f7f5f2", "#11100f"];
+    m.content = mode === "auto" ? (isDarkMeta ? dk : lt) : mode === "dark" ? dk : lt;
   });
 }
 export function setTheme(mode: ThemeMode) {
