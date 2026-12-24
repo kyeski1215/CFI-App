@@ -4,7 +4,7 @@ import { celebrate } from "../../components/Celebrate";
 import { Link } from "react-router-dom";
 import { Modal, useToast } from "../../components/ui";
 import PullToRefresh from "../../components/PullToRefresh";
-import { usePreview } from "../../lib/preview";
+import { usePreview, useStudentBase } from "../../lib/preview";
 import { askQuestion, useActivity, type Activity } from "../../lib/activity";
 import { logKey, type StudentCard } from "../../lib/card";
 import { fmtDate } from "../../lib/store";
@@ -112,5 +112,19 @@ export function AskSheet({ card, ctx, onClose }: { card: StudentCard; ctx?: stri
         <button className="btn primary" disabled={!text.trim()} onClick={() => { update(askQuestion(text, ctx)); toast("Question sent"); onClose(); }}>Send</button>
       </div>
     </Modal>
+  );
+}
+
+/** Course · Library · Airplanes: everything to study from, in one tab. */
+export function CourseNav({ on }: { on: "course" | "airplanes" }) {
+  const pv = usePreview();
+  const me = useStudentBase();
+  return (
+    <div className="chips kindtabs" role="tablist" aria-label="Course">
+      <Link role="tab" className="chip" to={me + "/learn"} aria-pressed={on === "course"} aria-selected={on === "course"}>Course</Link>
+      {/* The library page isn't part of the preview. */}
+      {!pv && <Link role="tab" className="chip" to="/resources?tab=library">Library</Link>}
+      <Link role="tab" className="chip" to={me + "/airplanes"} aria-pressed={on === "airplanes"} aria-selected={on === "airplanes"}>Airplanes</Link>
+    </div>
   );
 }

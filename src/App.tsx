@@ -17,6 +17,7 @@ const StudentNext = lazy(() => import("./pages/student/Next"));
 const StudentReview = lazy(() => import("./pages/student/Review"));
 const StudentProgress = lazy(() => import("./pages/student/Progress"));
 const StudentLearn = lazy(() => import("./pages/student/Learn"));
+const StudentAirplanes = lazy(() => import("./pages/student/Airplanes"));
 const StudentChairFly = lazy(() => import("./pages/student/ChairFly"));
 const StudentPreview = lazy(() => import("./pages/student/Preview"));
 const More = lazy(() => import("./pages/More"));
@@ -110,6 +111,7 @@ export default function App() {
           <Route path="/me/study/*" element={<Navigate to="/me/learn" replace />} />
           <Route path="/me/progress" element={<StudentProgress />} />
           <Route path="/me/learn" element={<StudentLearn />} />
+          <Route path="/me/airplanes" element={<StudentAirplanes />} />
           <Route path="/me/chairfly" element={<StudentChairFly />} />
           <Route path="/me/chairfly/:deck" element={<StudentChairFly />} />
           <Route path="/preview/:id" element={<StudentPreview />} />

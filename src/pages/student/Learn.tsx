@@ -1,15 +1,12 @@
 // Student side, Learn tab: the course for their rating, in order. Each section has its videos and
 // articles (tap to watch, ticks off as watched) and a section review.
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Bar } from "../../components/ui";
 import { markWatched, useActivity } from "../../lib/activity";
 import type { StudentCard } from "../../lib/card";
 import { courseFor, isYoutube, nextUnwatched, useCourseItems, type CourseItem } from "../../lib/course";
 import { hostOf, ratingsForGoal, youtubeId } from "../../lib/library";
-import { StudentGate } from "./shared";
-import { usePreview } from "../../lib/preview";
-import { useSharedFleet } from "../../lib/sync";
+import { CourseNav, StudentGate } from "./shared";
 
 export default function Learn() {
   return <StudentGate title="Course">{(c) => <LearnBody c={c} />}</StudentGate>;
@@ -27,7 +24,7 @@ function LearnBody({ c }: { c: StudentCard }) {
   const watched = act.watched ?? {};
   const open = (url: string) => update(markWatched(url));
 
-  if (!course) return <><h1>Course</h1><CourseNav /><div className="empty">There's no course for {c.goal} yet.</div></>;
+  if (!course) return <><h1>Course</h1><CourseNav on="course" /><div className="empty">There's no course for {c.goal} yet.</div></>;
   const allItems = course.sections.flatMap((s) => [...s.topics.flatMap((t) => t.items), ...s.review]);
   const seen = allItems.filter((i) => watched[i.url]).length;
   const up = nextUnwatched(course, watched);
@@ -38,7 +35,7 @@ function LearnBody({ c }: { c: StudentCard }) {
         <h1>Course</h1>
         <div className="subtitle">{course.rating} course · videos and articles, in order</div>
       </div>
-      <CourseNav />
+      <CourseNav on="course" />
       {ratings.length > 1 && (
         <div className="chips kindtabs" role="tablist" aria-label="Course">
           {ratings.map((r) => {
@@ -117,20 +114,6 @@ function Item({ i, done, onOpen, onToggle }: { i: CourseItem; done: boolean; onO
       <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={(done ? "Watched: " : "Mark watched: ") + i.title} onClick={onToggle}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
       </button>
-    </div>
-  );
-}
-
-/** Course · Library · Aircraft: everything to study from, in one tab. */
-function CourseNav() {
-  const pv = usePreview();
-  const fleet = useSharedFleet().items;
-  if (pv) return null; // the library pages aren't part of the preview
-  return (
-    <div className="chips kindtabs" role="tablist" aria-label="Course">
-      <button role="tab" className="chip" aria-pressed aria-selected>Course</button>
-      <Link role="tab" className="chip" to="/resources?tab=library">Library</Link>
-      {fleet.length > 0 && <Link role="tab" className="chip" to="/resources?tab=aircraft">Aircraft</Link>}
     </div>
   );
 }

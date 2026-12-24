@@ -1350,3 +1350,19 @@ button.flowrow { width: 100%; background: none; border: 0; border-top: 1px solid
 
 /* Two-button switches (Single/Multi-engine, Short/Full) share the .seg name with lesson-note sections: keep them side by side. */
 .seg:not(.segs .seg) { flex-direction: row; display: inline-flex; border: 0; border-radius: 10px; background: var(--fill); padding: 2px; }
+
+/* airplane documents, student side */
+.docrows { display: flex; flex-direction: column; }
+.docrow { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 2px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.docrow:last-child { border-bottom: 0; }
+.docrow > span:first-child { flex: 1; display: grid; overflow-wrap: anywhere; }
+.docrow b { font-weight: 600; font-size: 16px; }
+.docrow small, .tddocs small { color: var(--muted); font-size: 13.5px; }
+.dochead { font-size: 15px; margin: 4px 0 8px; }
+.card.tddocs { flex-direction: row; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.tddocs > span:nth-child(2) { flex: 1; display: grid; }
+.kindtabs a.chip[aria-pressed="true"] { color: var(--ink); }
+.kindtabs a.chip { color: var(--ink); }
+.tdplan { margin: 0; padding: 16px 16px 16px 34px !important; list-style: disc; display: grid !important; gap: 8px; font-size: 16px; }
+.nextfl { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.nextfl .addbtns { display: flex; flex-wrap: wrap; gap: 8px; }

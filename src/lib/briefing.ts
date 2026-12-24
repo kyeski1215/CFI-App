@@ -17,6 +17,7 @@ export interface Briefing {
   doneWhen?: string;
   takeover?: string;
   focus: string[]; // the student's current needs-work skills
+  todo?: string[]; // what the instructor assigned for this flight in the last wrap-up
   instructorNote?: string; // the "Next lesson" field
   extras: LessonContent;
   hood?: string;
@@ -24,12 +25,25 @@ export interface Briefing {
   warmup?: string[]; // earlier lessons still Introduced/Practiced, to carry along as a warm-up
 }
 
+/** The next lesson: the one you assigned in a wrap-up, else the first unfinished one in the syllabus. */
+export function nextUp(s: Student) {
+  const want = s.nextFlight?.key;
+  if (want) for (const sec of guideFor(s) ?? []) for (const item of sec.items) if (guideKey(sec.id, item[0]) === want) return { sec, item };
+  return guideProgress(s).nextItem;
+}
+
 export function buildBriefing(s: Student): Briefing | null {
-  const prog = guideProgress(s);
+  const todo = (s.nextFlight?.todo ?? "").split("\n").map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+  const b = build(s, todo.length > 0);
+  return b && todo.length ? { ...b, todo } : b;
+}
+
+function build(s: Student, hasTodo: boolean): Briefing | null {
+  const nextItem = nextUp(s);
   const focus = skillSummary(s).needsWork.map((x) => x.skill).slice(0, 5);
   const note = s.nextLesson?.trim() || undefined;
-  if (prog.nextItem) {
-    const { sec, item } = prog.nextItem;
+  if (nextItem) {
+    const { sec, item } = nextItem;
     const key = guideKey(sec.id, item[0]);
     const d = pplDetail(item[0]);
     if (d) {
@@ -73,13 +87,14 @@ export function buildBriefing(s: Student): Briefing | null {
       extras: lessonContent(key),
     };
   }
-  if (!note && !focus.length) return null;
-  return { title: note ?? "Next lesson", objectives: [], focus, extras: { hw: [], items: [] } };
+  if (!note && !focus.length && !hasTodo) return null;
+  return { title: note ?? (hasTodo ? "Next flight" : "Next lesson"), objectives: [], focus, extras: { hw: [], items: [] } };
 }
 
 export function briefingText(b: Briefing, studentFirst: string) {
   const lines = [`Hey ${studentFirst}, here's the plan for our next lesson:`, "", `${b.code ? b.code + " — " : ""}${b.title}${b.time ? ` (${b.time})` : ""}`];
   if (b.scenario) lines.push(b.scenario);
+  if (b.todo?.length) lines.push("", "WHAT WE'LL DO", ...b.todo.map((x) => "- " + x));
   if (b.objectives.length) lines.push("", "BRIEF", ...b.objectives.map((o) => "- " + o.text));
   if (b.doneWhen) lines.push("", "DONE WHEN: " + b.doneWhen);
   if (b.hood) lines.push("", "HOOD: " + b.hood);

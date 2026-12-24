@@ -16,6 +16,12 @@ export default function BriefingCard({ b, actions }: { b: Briefing; actions?: Re
       </div>
       {(b.stage || b.time) && <div className="small muted">{[b.stage, b.time].filter(Boolean).join(" · ")}</div>}
       {b.scenario && <p className="bscen">{b.scenario}</p>}
+      {b.todo && b.todo.length > 0 && (
+        <div>
+          <div className="kv">What we'll do</div>
+          <ul className="bobj">{b.todo.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </div>
+      )}
       {b.objectives.length > 0 && (
         <div>
           <div className="kv">{b.groundFirst ? "Brief" : "We'll cover"}</div>

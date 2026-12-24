@@ -15,7 +15,7 @@ import SwipeRow from "../components/SwipeRow";
 import NoteSegments, { SegNotes, rememberSegs } from "../components/NoteSegments";
 import { hoursProgress, type ReqRow } from "../lib/hours";
 import { fetchJoined, newInviteCode, showCode, useSharedFleet, useSync } from "../lib/sync";
-import { buildBriefing, briefingText } from "../lib/briefing";
+import { buildBriefing, briefingText, nextUp } from "../lib/briefing";
 import { BANKS, bankForGoal } from "../lib/banks";
 import {
   AIRCRAFT,
@@ -43,6 +43,7 @@ import {
   statusClass,
   topicsFor,
   totalHours,
+  isNextCandidate,
 } from "../lib/curriculum";
 import { pplDetail, pplEdits, syllabusInfo, type PlanDetail } from "../lib/ppl";
 import { type BaseRec, create, daysBetween, fmtDate, get, newId, put, remove, restoreSnapshot, snapshot, todayStr, useCollection, useRecord } from "../lib/store";
@@ -274,8 +275,8 @@ function Overview({ s, update, onDelete, goTo }: P & { onDelete: () => void; goT
         <div className="ov-k">Up next{brief?.stage ? ` · ${brief.stage.replace(/^Stage \d+ · /, "")}` : ""}</div>
         <div className="ov-title">{brief?.title || s.nextLesson || prog.next || "Nothing planned yet"}</div>
         {brief?.scenario && <div className="ov-sub">{brief.scenario}</div>}
-        {brief && brief.objectives.length > 0 && (
-          <ul className="ov-points">{brief.objectives.slice(0, 3).map((o) => <li key={o.text}>{o.text}</li>)}</ul>
+        {brief && (brief.todo?.length || brief.objectives.length > 0) && (
+          <ul className="ov-points">{(brief.todo?.length ? brief.todo : brief.objectives.slice(0, 3).map((o) => o.text)).map((t, i) => <li key={i}>{t}</li>)}</ul>
         )}
         {brief?.groundFirst && brief.groundFirst.length > 0 && (
           <div className="ov-chips">{brief.groundFirst.map((g) => <span key={g.code} className={"pill " + (g.done ? "p-good" : "p-mute")}>{g.done ? "✓ " : ""}{g.code} {g.name}</span>)}</div>
@@ -768,7 +769,11 @@ function Log({ s, update, prefillRegs, regsEntry }: P & { prefillRegs: string; r
         <WrapUp s={s} e={draft} isDraft update={update} onClose={() => setWrap(null)}
           set={(p) => update({ logDraft: { ...draft, ...p } })}
           onGrade={(key, m, p) => update({ ...setGuideMark(s, key, m), ...(p ? { logDraft: { ...draft, ...p } } : {}) })}
-          onSave={() => { rememberSegs(draft.segs, s.goal); update({ log: [...(s.log ?? []), draft], logDraft: undefined }); setWrap(null); }}
+          onSave={() => { rememberSegs(draft.segs, s.goal); update({
+            log: [...(s.log ?? []), draft], logDraft: undefined,
+            // The plan made after an earlier flight has now been flown.
+            ...(draft.kind !== "ground" && s.nextFlight && s.nextFlight.from !== draft.id ? { nextFlight: undefined } : {}),
+          }); setWrap(null); }}
           onDiscard={() => { update({ logDraft: undefined }); setWrap(null); }} />
       )}
       {wrap && wrap !== "draft" && (() => {
@@ -805,6 +810,7 @@ function WrapUp({ s, e, isDraft, update, onClose, set, onGrade, onSave, onDiscar
           <input id={"regs-" + e.id} className="mono" value={e.regs ?? ""} onChange={(ev) => set({ regs: ev.target.value })} />
         </div>
         {e.kind !== "ground" && <ChairAssign s={s} update={update} segs={e.segs} lesson={e.lesson} date={e.date} />}
+        <NextFlight s={s} e={e} isDraft={isDraft} update={update} />
         <StudentTextBox s={s} e={e} onText={(text) => set({ text })} />
       </div>
       {confirming ? (
@@ -822,6 +828,46 @@ function WrapUp({ s, e, isDraft, update, onClose, set, onGrade, onSave, onDiscar
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Assign the next flight: a syllabus lesson (or just the next one) and what you'll do. Shows on the student's Today page. */
+function NextFlight({ s, e, isDraft, update }: { s: Student; e: LogEntry; isDraft?: boolean; update: (p: Partial<Student>) => void }) {
+  // While wrapping up a new flight, the saved plan is the one just flown, so start blank until you write a new one.
+  const cur = isDraft && e.kind !== "ground" && s.nextFlight?.from !== e.id ? undefined : s.nextFlight;
+  const save = (p: { key?: string; todo?: string }) => {
+    const n = { key: cur?.key, todo: cur?.todo, ...p, from: e.id };
+    // Editing the plan from another entry (a ground lesson, an older flight) keeps the flight it follows.
+    if (cur) n.from = cur.from;
+    update({ nextFlight: n.key || n.todo?.trim() ? n : undefined });
+  };
+  const flights = (guideFor(s) ?? []).map((sec) => ({ n: sec.n, items: sec.items.filter((it) => isNextCandidate(it[0])).map((it) => ({ key: guideKey(sec.id, it[0]), label: it[1].replace(" — ", " · ") })) })).filter((g) => g.items.length);
+  const auto = guideProgress(s).next?.replace(" — ", " · ");
+  const todo = cur?.todo ?? "";
+  const lines = todo.split("\n").map((x) => x.trim().toLowerCase());
+  const again = [...new Set((e.segs ?? []).filter((g) => g.r === "W" || g.r === "U").map((g) => g.label.replace(/\s+\d+$/, "").trim()).filter(Boolean))].filter((l) => !lines.includes(l.toLowerCase()));
+  const first = firstName(s.name);
+  return (
+    <section className="full nextfl" aria-label="Next flight">
+      <h3>Next flight</h3>
+      {flights.length > 0 && (
+        <label className="f">Syllabus lesson
+          <select value={cur?.key ?? ""} onChange={(ev) => save({ key: ev.target.value || undefined })}>
+            <option value="">{auto ? `Next in order: ${auto}` : "Next in order"}</option>
+            {flights.map((g) => <optgroup key={g.n} label={g.n}>{g.items.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</optgroup>)}
+          </select>
+        </label>
+      )}
+      <label className="f">What we'll do
+        <textarea rows={3} value={todo} placeholder={"One per line, e.g.\nSteep turns\nShort field landings"} onChange={(ev) => save({ todo: ev.target.value })} />
+      </label>
+      {again.length > 0 && (
+        <div className="addbtns">
+          {again.map((l) => <button key={l} type="button" className="btn sm" onClick={() => save({ todo: (todo.trim() ? todo.trimEnd() + "\n" : "") + l })}>+ {l}</button>)}
+        </div>
+      )}
+      <div className="small muted">{s.shareWithStudent ? `${first} sees this on their Today page.` : `Shows on ${first}'s page. Link their app and they'll see it too.`}</div>
+    </section>
   );
 }
 
@@ -909,7 +955,8 @@ function SyllabusGrader({ s, e, set, onGrade }: { s: Student; e: LogEntry; set: 
     }
   if (!opts.length) return null;
   const byLabel = opts.find((o) => e.lesson && o.label.toLowerCase() === e.lesson.trim().toLowerCase());
-  const nextFlight = guideProgress(s).nextItem;
+  // What was assigned for this flight last time, else the next lesson in order (never the plan being made right now).
+  const nextFlight = s.nextFlight?.from === e.id ? guideProgress(s).nextItem : nextUp(s);
   const firstOpen = (kind: string) => opts.find((o) => o.kind === kind && !s.guide?.[o.key]);
   const key = e.syl ?? byLabel?.key ?? (e.kind === "ground" ? firstOpen("Ground")?.key : nextFlight ? guideKey(nextFlight.sec.id, nextFlight.item[0]) : undefined) ?? opts[0].key;
   const cur = guideMark(s, key)?.m;

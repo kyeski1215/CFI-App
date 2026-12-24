@@ -13,6 +13,7 @@ import type { Resource, Ride, Student } from "../../lib/types";
 import Next from "./Next";
 import Progress from "./Progress";
 import Review from "./Review";
+import Airplanes from "./Airplanes";
 import Learn from "./Learn";
 import ChairFly from "./ChairFly";
 
@@ -51,7 +52,7 @@ export default function StudentPreview() {
             <NavLink key={label} to={base + p} end={p === ""} className={({ isActive }) => "chip" + (isActive ? " on" : "")}>{label}</NavLink>
           ))}
         </nav>
-        {tab === "review" ? <Review /> : tab === "study" || tab === "learn" ? <Learn /> : tab === "chairfly" ? <ChairFly /> : tab === "progress" ? <Progress /> : <Next />}
+        {tab === "review" ? <Review /> : tab === "study" || tab === "learn" ? <Learn /> : tab === "airplanes" ? <Airplanes /> : tab === "chairfly" ? <ChairFly /> : tab === "progress" ? <Progress /> : <Next />}
       </div>
     </PreviewCtx.Provider>
   );

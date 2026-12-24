@@ -6,7 +6,7 @@ import { Modal, useToast } from "../components/ui";
 import SwipeRow from "../components/SwipeRow";
 import { RATINGS, fetchYoutubeTitle, hostOf, isLibraryItem, ratingsForGoal, ratingsOf, youtubeId, type LibraryItem } from "../lib/library";
 import { create, put, remove, useCollection } from "../lib/store";
-import { useMyCards, useSharedFleet, useSharedLibrary } from "../lib/sync";
+import { useMyCards, useSharedLibrary } from "../lib/sync";
 import type { Resource } from "../lib/types";
 import { OUTLINE_RATINGS, outlineWith, type CourseEdits, type OutlineTopic } from "../data/videoOutline";
 import { addSection, addTopic, hideKey, isMine, ownCourseEdits, restoreCourseEdits, myOutline, removeCustom, removedFor, renameCustom, unhideKey } from "../lib/courseEdits";
@@ -18,25 +18,23 @@ type Item = LibraryItem & { id?: string; rec?: Resource; shared?: boolean };
 
 export default function Resources() {
   const students = useCollection("students");
-  const aircraft = useCollection("aircraft");
-  const fleet = useSharedFleet().items;
   const { cards } = useMyCards();
   const [params, setParams] = useSearchParams();
-  // Instructors can always keep aircraft; students only see the tab when a fleet is shared with them.
   const isStudent = students.length === 0 && cards.length > 0;
-  const showAircraft = !isStudent || fleet.length > 0 || aircraft.length > 0;
+  // Students have their own page for the airplanes (documents first, theirs on top).
   const want = params.get("tab");
-  const tab = showAircraft && want === "aircraft" ? "aircraft" : want === "library" ? "library" : !isStudent && want === "chairfly" ? "chairfly" : "course";
+  const tab = want === "aircraft" ? "aircraft" : want === "library" ? "library" : !isStudent && want === "chairfly" ? "chairfly" : "course";
   const nav = useNavigate();
   // Students study the course in their Course tab (with progress and practice); these pages are its other two parts.
-  const go = (t: string) => (isStudent && t === "course" ? nav("/me/learn") : setParams(t === "course" ? {} : { tab: t }, { replace: true }));
+  const go = (t: string) => (isStudent && t !== "library" ? nav(t === "aircraft" ? "/me/airplanes" : "/me/learn") : setParams(t === "course" ? {} : { tab: t }, { replace: true }));
+  if (isStudent && want === "aircraft") return <Navigate to="/me/airplanes" replace />;
   if (isStudent && tab === "course") return <Navigate to="/me/learn" replace />;
   const tabs = (
     <div className="chips kindtabs" role="tablist" aria-label="Resources">
       <button role="tab" className="chip" aria-pressed={tab === "course"} aria-selected={tab === "course"} onClick={() => go("course")}>Course</button>
       <button role="tab" className="chip" aria-pressed={tab === "library"} aria-selected={tab === "library"} onClick={() => go("library")}>Library</button>
       {!isStudent && <button role="tab" className="chip" aria-pressed={tab === "chairfly"} aria-selected={tab === "chairfly"} onClick={() => go("chairfly")}>Chair fly</button>}
-      {showAircraft && <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => go("aircraft")}>Aircraft</button>}
+      <button role="tab" className="chip" aria-pressed={tab === "aircraft"} aria-selected={tab === "aircraft"} onClick={() => go("aircraft")}>{isStudent ? "Airplanes" : "Aircraft"}</button>
     </div>
   );
   if (tab === "chairfly") {

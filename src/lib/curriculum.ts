@@ -177,7 +177,7 @@ export const isGradedItem = (k: string) => {
   return /^[GF]\d/.test(k);
 };
 /** "Next lesson" means the next flight lesson in the named syllabus; older plans count G/F items. */
-function isNextCandidate(k: string) {
+export function isNextCandidate(k: string) {
   const d = pplDetail(k);
   if (d) return d.kind === "flight";
   return /^[GF]\d/.test(k);

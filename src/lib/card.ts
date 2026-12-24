@@ -13,6 +13,7 @@ import { libraryFor, ratingsForGoal, type LibraryItem } from "./library";
 import { hoursProgress } from "./hours";
 import { segSkill } from "./segSkills";
 import { mergedCourseEdits } from "./courseEdits";
+import { myDocPlanes, type DocPlane } from "./planeDocs";
 import { myFlowSet, myPlace, myPlanes } from "./chairfly";
 
 export interface StudentCard {
@@ -42,6 +43,8 @@ export interface StudentCard {
   courseEdits?: import("../data/videoOutline").CourseEdits;
   /** Chair fly: flows you assigned, your edits to the flows, airplanes and your home airport. */
   chair?: { assigned: import("./chairfly").ChairAssign[]; flows?: import("./chairfly").FlowSet; planes: import("./chairfly").Plane[]; place?: import("./chairfly").FlowPlace };
+  /** Your airplanes' documents, checklists and V-speeds. */
+  planeDocs?: DocPlane[];
   /** Your school's name and logo, from Settings. */
   school?: { name?: string; logo?: string };
   /** Set on the student's device from the shared row: who shared it, and the card id. Not published. */
@@ -123,6 +126,7 @@ export function buildCard(s: Student, rides: Ride[], instructor?: string, librar
     oralEdits: groundEdits(),
     courseEdits: mergeEdits(ratingsForGoal(s.goal).map(mergedCourseEdits)),
     chair: { assigned: (s.chairAssign ?? []).slice(-20), flows: myFlowSet(), planes: myPlanes(), place: myPlace() },
+    planeDocs: myDocPlanes(),
   };
 }
 

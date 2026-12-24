@@ -8,6 +8,7 @@ import type { StudentCard } from "../../lib/card";
 
 import { MODULE_RE, syllabusGround } from "../../lib/ppl";
 import { useStudentBase } from "../../lib/preview";
+import { useDocPlanes } from "./Airplanes";
 import { AskSheet, StudentGate, firstOf, instructorName, flagList, markBriefSeen, useCelebrateWhenDone } from "./shared";
 import { markWatched, streak } from "../../lib/activity";
 import { courseFor, nextUnwatched, useCourseItems } from "../../lib/course";
@@ -26,6 +27,8 @@ export function prepItems(c: StudentCard, _me = "/me"): Prep[] {
   (b.groundFirst ?? []).filter((g) => !g.done).forEach((g) => out.push({ key: `${base}|g:${g.code}`, title: `${g.code} · ${g.name}`, sub: "Ground module to finish first · tap to see it", kind: "Study", module: g.code === "Regs" ? "SOLO-REGS" : g.code }));
   b.extras.hw.forEach(([t, txt], i) => {
     const m = t === "Study" ? txt.match(MODULE_RE) ?? (/solo regs/i.test(txt) ? [, "SOLO-REGS"] : null) : null;
+    // Homework that points at a ground module already on the list isn't a second task.
+    if (m && out.some((x) => x.module === String(m[1]))) return;
     out.push({ key: `${base}|hw:${i}`, title: txt, sub: t !== "Do" && t !== "Study" && t !== "Read" ? t : m ? "Ground module · tap to see what it covers" : undefined, kind: t === "Do" ? "Do" : t === "Study" ? "Study" : "Read", module: m ? String(m[1]) : undefined });
   });
   b.extras.items.forEach((v, i) => out.push({ key: `${base}|v:${i}`, title: v.title, sub: /youtu/.test(v.url) ? "Video" : "Link", kind: "Watch", href: v.url }));
@@ -57,6 +60,7 @@ function NextBody({ c }: { c: StudentCard }) {
   const b = c.briefing;
   const up = useCourseUpNext(c);
   const fly = useChairTodo(c);
+  const { planes, mine } = useDocPlanes(c);
   // The seen marker for the "new" dot on the Today tab.
   useEffect(() => { markBriefSeen(c); }, [c]);
 
@@ -111,6 +115,13 @@ function NextBody({ c }: { c: StudentCard }) {
       )}
       </div>
       <div className="lksheet">
+
+      {b?.todo && b.todo.length > 0 && (
+        <section className="tdsec">
+          <h2>What we'll do</h2>
+          <ul className="card tdplan">{b.todo.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </section>
+      )}
 
       {todos.length > 0 && (
         <section className="tdsec">
@@ -174,6 +185,11 @@ function NextBody({ c }: { c: StudentCard }) {
         </section>
       )}
 
+      {planes.length > 0 && (
+        <Link className="card tddocs" to={me + "/airplanes"}>
+          <TaskIcon n="book" /><span><b>Checklists &amp; POH</b><small>{mine?.name ?? `${planes.length} airplane${planes.length === 1 ? "" : "s"}`}</small></span><Chevron />
+        </Link>
+      )}
       </div>
 
       {plan && b && (

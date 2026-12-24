@@ -54,6 +54,9 @@ export interface Student extends BaseRec {
   priorHours?: string;
   targetPerWeek?: string;
   nextLesson?: string;
+  /** What you assigned for the next flight in a Wrap up: a syllabus lesson (else the next one in order) and
+   *  things to do, one per line. `from` is the log entry it was set in; saving a later flight clears it. */
+  nextFlight?: { key?: string; todo?: string; from: string };
   coInstructors?: string;
   notes?: string;
   strengths?: string;

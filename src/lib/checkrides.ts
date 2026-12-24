@@ -59,6 +59,7 @@ export function recordCheckride(s: Student, c: Omit<Checkride, "id">, moveTo?: s
       next.status = STATUSES[0][0];
       next.stage = "";
       next.nextLesson = "";
+      next.nextFlight = undefined;
     } else next.status = "Done";
   } else if (c.result === "Fail") next.status = "Needs work";
   return next;
